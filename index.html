@@ -1,0 +1,2491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Nome Gold Dredger v1.1</title>
+<style>
+  :root {
+    --bg-deep: #07131e;
+    --bg-panel: #0f2133;
+    --bg-card: #152b42;
+    --bg-card-hover: #1b3652;
+    --border-subtle: rgba(148, 195, 235, 0.22);
+    --gold: #f6c032;
+    --gold-bright: #ffe17d;
+    --gold-dark: #b88214;
+    --ice: #8be4ff;
+    --danger: #ff4757;
+    --success: #2ed573;
+    --text-main: #eef6ff;
+    --text-muted: #93b0cc;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ==================== HOME SCREEN ==================== */
+  #homeScreen {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    height: 100vh;
+    background: linear-gradient(180deg, #091826 0%, #0d2236 100%);
+    overflow: hidden;
+  }
+
+  .top-header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(90deg, #0a1929, #132c45);
+    border-bottom: 1px solid var(--border-subtle);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .brand-block {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand-title {
+    font-size: 1.08rem;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: var(--gold);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .brand-sub {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .header-stats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: rgba(7, 19, 30, 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .stat-pill.gold {
+    border-color: rgba(246, 192, 50, 0.5);
+    color: var(--gold-bright);
+  }
+
+  .season-btn {
+    background: #173452;
+    color: var(--text-main);
+    border: 1px solid rgba(139, 228, 255, 0.45);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .season-btn:active { transform: scale(0.95); }
+
+  /* Contract Banner */
+  .contract-banner {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: linear-gradient(90deg, rgba(246, 192, 50, 0.14), rgba(18, 43, 66, 0.92));
+    border-bottom: 1px solid rgba(246, 192, 50, 0.3);
+    font-size: 0.8rem;
+  }
+
+  .contract-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .contract-buyer {
+    font-weight: 800;
+    color: var(--gold-bright);
+    font-size: 0.78rem;
+  }
+
+  .contract-desc {
+    color: var(--text-main);
+    font-size: 0.76rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn-small {
+    flex-shrink: 0;
+    background: rgba(246, 192, 50, 0.18);
+    color: var(--gold-bright);
+    border: 1px solid rgba(246, 192, 50, 0.55);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-small:active { transform: scale(0.95); }
+
+  /* Pinned 3-Column Tab Bar */
+  .tab-bar {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #091724;
+    border-bottom: 2px solid var(--border-subtle);
+  }
+
+  .tab-btn {
+    background: transparent;
+    color: var(--text-muted);
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 11px 6px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .tab-btn.active {
+    color: var(--gold-bright);
+    background: rgba(246, 192, 50, 0.1);
+    border-bottom-color: var(--gold);
+  }
+
+  /* Scrollable Tab Content */
+  .tab-content-wrap {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 14px 24px;
+  }
+
+  .tab-panel {
+    display: none;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .tab-panel.active {
+    display: block;
+  }
+
+  .back-map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #1a3754;
+    color: var(--text-main);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    cursor: pointer;
+  }
+
+  /* Geographic Map Container */
+  .map-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+
+  #mapCanvas {
+    display: block;
+    width: 100%;
+    height: 250px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .claim-launch-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .claim-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .claim-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+
+  .claim-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .method-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .method-chip {
+    flex: 1;
+    min-width: 120px;
+    background: #0d1e2e;
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .method-chip.active {
+    background: rgba(246, 192, 50, 0.16);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+  .method-chip.locked {
+    opacity: 0.5;
+  }
+
+  .launch-btn {
+    width: 100%;
+    background: linear-gradient(180deg, #f8cb46 0%, #d49617 100%);
+    color: #121212;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 5px 16px rgba(212, 150, 23, 0.4);
+    transition: transform 0.12s;
+  }
+  .launch-btn:active { transform: scale(0.98); }
+  .launch-btn:disabled {
+    background: #2b3f52;
+    color: #7c93a8;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Grids for Upgrades, Claims, Yard */
+  .section-title {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--gold-bright);
+    margin: 14px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+  }
+
+  .item-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .item-card.selected {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px rgba(246, 192, 50, 0.4);
+  }
+
+  .item-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .item-desc {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .lvl-bar {
+    display: flex;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .lvl-pip {
+    flex: 1;
+    height: 6px;
+    border-radius: 4px;
+    background: #0a1622;
+  }
+  .lvl-pip.filled {
+    background: var(--gold);
+  }
+
+  .action-btn {
+    background: #1d4061;
+    color: var(--text-main);
+    border: 1px solid rgba(148, 195, 235, 0.35);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+  }
+  .action-btn.buy {
+    background: linear-gradient(180deg, #27ae60, #1e8449);
+    border-color: #2ecc71;
+    color: #fff;
+  }
+  .action-btn.equip {
+    background: linear-gradient(180deg, #f6c032, #c98e14);
+    border-color: #ffe17d;
+    color: #111;
+  }
+  .action-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .svg-preview-box {
+    width: 100%;
+    height: 78px;
+    background: linear-gradient(180deg, #102b45 0%, #0b1e30 68%, #071421 68%, #071421 100%);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* ==================== GAME SCREEN ==================== */
+  #gameScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #07131e;
+    overflow: hidden;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Top HUD */
+  .game-hud {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    pointer-events: auto;
+  }
+
+  .hud-pill {
+    background: rgba(8, 20, 32, 0.84);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(148, 195, 235, 0.28);
+    border-radius: 10px;
+    padding: 5px 9px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .hud-pill.gold {
+    border-color: rgba(246, 192, 50, 0.55);
+    color: var(--gold-bright);
+  }
+
+  .hud-pill.contract-pill {
+    border-color: rgba(46, 213, 115, 0.55);
+    color: #9bf5be;
+  }
+
+  .hud-btn {
+    background: rgba(14, 34, 54, 0.9);
+    color: var(--text-main);
+    border: 1px solid rgba(148, 195, 235, 0.35);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  .hud-btn.finish {
+    background: rgba(246, 192, 50, 0.22);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+  }
+
+  .meter-wrap {
+    width: 68px;
+    height: 8px;
+    background: #0a1622;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .meter-fill {
+    height: 100%;
+    width: 100%;
+    background: #2ed573;
+    transition: width 0.1s linear;
+  }
+
+  /* Compact Flashing Hazard Warning */
+  #hazardAlert {
+    display: none;
+    position: fixed;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.92);
+    color: #fff;
+    border: 2px solid #ff9999;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    z-index: 15;
+    pointer-events: none;
+    animation: hazardFlash 0.45s infinite alternate;
+    white-space: nowrap;
+  }
+
+  @keyframes hazardFlash {
+    from { opacity: 0.75; transform: translateX(-50%) scale(0.97); }
+    to { opacity: 1; transform: translateX(-50%) scale(1.04); }
+  }
+
+  /* Separated Mobile Controls (Lifted bottom: 24px) */
+  .controls-left {
+    position: fixed;
+    bottom: 24px;
+    left: 16px;
+    display: flex;
+    gap: 12px;
+    z-index: 20;
+  }
+
+  .controls-right {
+    position: fixed;
+    bottom: 24px;
+    right: 16px;
+    z-index: 20;
+  }
+
+  .ctrl-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: rgba(15, 36, 56, 0.86);
+    border: 2px solid rgba(148, 195, 235, 0.5);
+    color: #fff;
+    font-size: 1.45rem;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  .ctrl-btn.active {
+    background: rgba(246, 192, 50, 0.35);
+    border-color: var(--gold);
+    transform: scale(0.95);
+  }
+
+  .ctrl-action {
+    min-width: 118px;
+    height: 60px;
+    padding: 0 16px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #f8cb46 0%, #c98b14 100%);
+    border: 2px solid #ffe89e;
+    color: #111;
+    font-size: 0.92rem;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  .ctrl-action.haul-mode {
+    background: linear-gradient(180deg, #ff6b6b 0%, #c0392b 100%);
+    border-color: #ffb8b8;
+    color: #fff;
+  }
+
+  .ctrl-action:active {
+    transform: scale(0.95);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 11, 18, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 40;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-panel);
+    border: 1px solid rgba(246, 192, 50, 0.45);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.65);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .modal-title {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: var(--gold-bright);
+    text-align: center;
+  }
+
+  .assay-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: rgba(7, 19, 30, 0.65);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.84rem;
+  }
+
+  .assay-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .assay-row.total {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 8px;
+    margin-top: 4px;
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--gold-bright);
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .toast-msg {
+    position: fixed;
+    bottom: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 36, 56, 0.95);
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .toast-msg.show { opacity: 1; }
+
+  @media (max-width: 520px) {
+    .brand-title { font-size: 0.96rem; }
+    .ctrl-btn { width: 54px; height: 54px; font-size: 1.3rem; }
+    .ctrl-action { min-width: 104px; height: 54px; font-size: 0.84rem; }
+    #mapCanvas { height: 220px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== HOME SCREEN ==================== -->
+<div id="homeScreen">
+  <div class="top-header">
+    <div class="brand-block">
+      <div>
+        <div class="brand-title">⚓ Nome Gold Dredger v1.1</div>
+        <div class="brand-sub" id="rankLabel">Lvl 1 Greenhorn • 0.00 oz</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill gold" id="bankrollPill">$0</div>
+      <button class="season-btn" id="seasonCycleBtn" title="Switch Bering Sea Season">☀️ Summer (0.85×)</button>
+    </div>
+  </div>
+
+  <!-- Active Buyer Contract Banner -->
+  <div class="contract-banner">
+    <div class="contract-info">
+      <div class="contract-buyer" id="contractBuyer">Nome Assay Office</div>
+      <div class="contract-desc" id="contractDesc">Deliver 1.50 oz gold for +$1,200 bonus</div>
+    </div>
+    <button class="btn-small" id="newContractBtn">↻ New Order</button>
+  </div>
+
+  <!-- Pinned 3-Column Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="tabMap">🗺️ Nome Map</button>
+    <button class="tab-btn" data-tab="tabClaims">📜 Claims &amp; Permits</button>
+    <button class="tab-btn" data-tab="tabYard">⚓ Dredge Yard</button>
+  </div>
+
+  <!-- Scrollable Tab Content -->
+  <div class="tab-content-wrap">
+    <!-- TAB 1: NOME MAP -->
+    <div class="tab-panel active" id="tabMap">
+      <div class="map-card">
+        <canvas id="mapCanvas"></canvas>
+      </div>
+      <div class="claim-launch-card">
+        <div class="claim-header-row">
+          <div>
+            <div class="claim-title" id="selClaimName">Nome Beach Shallows</div>
+            <div class="claim-meta" id="selClaimMeta">Depth: 24 ft • Richness: 1.0× • Spot Price: $1,950/oz</div>
+          </div>
+          <div class="stat-pill" id="selClaimStatus">Owned Lease</div>
+        </div>
+        <div class="method-row" id="methodSelector"></div>
+        <button class="launch-btn" id="launchRunBtn">⚓ LAUNCH DREDGE RUN</button>
+      </div>
+    </div>
+
+    <!-- TAB 2: CLAIMS & PERMITS -->
+    <div class="tab-panel" id="tabClaims">
+      <button class="back-map-btn" data-back="tabMap">← Back to Nome Map</button>
+      <div class="section-title">🔧 Dredge Upgrades</div>
+      <div class="card-grid" id="upgradesGrid"></div>
+
+      <div class="section-title">📜 Dredging Permits &amp; Gear</div>
+      <div class="card-grid" id="permitsGrid"></div>
+
+      <div class="section-title">🗺️ Offshore Gold Claim Leases</div>
+      <div class="card-grid" id="claimsGrid"></div>
+    </div>
+
+    <!-- TAB 3: DREDGE YARD -->
+    <div class="tab-panel" id="tabYard">
+      <button class="back-map-btn" data-back="tabMap">← Back to Nome Map</button>
+      <div class="section-title">🚢 Dredge Hulls (Live Preview in Your Paint)</div>
+      <div class="card-grid" id="hullsGrid"></div>
+
+      <div class="section-title">🎨 Paint Liveries (Live Preview on Your Hull)</div>
+      <div class="card-grid" id="paintsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GAME SCREEN ==================== -->
+<div id="gameScreen">
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="game-hud">
+    <div class="hud-group">
+      <div class="hud-pill" id="hudClaim">Nome Beach • Summer</div>
+      <div class="hud-pill gold" id="hudGold">🪙 0.00 oz</div>
+      <div class="hud-pill" id="hudAirWrap">
+        <span id="hudAirLabel">Air</span>
+        <div class="meter-wrap"><div class="meter-fill" id="hudAirFill"></div></div>
+      </div>
+      <div class="hud-pill" id="hudWind">💨 6 kt →</div>
+      <div class="hud-pill contract-pill" id="hudContract">📜 0.00/1.50 oz</div>
+    </div>
+    <div class="hud-group">
+      <div class="hud-pill" id="hudTimer">⏱ 02:00</div>
+      <button class="hud-btn finish" id="finishRunBtn">🏁 Assay</button>
+      <button class="hud-btn" id="muteBtn">🔊</button>
+      <button class="hud-btn" id="pauseBtn">⏸</button>
+    </div>
+  </div>
+
+  <div id="hazardAlert">⚠️ MARINE HAZARD! HAUL UP!</div>
+
+  <!-- Separated Mobile Controls -->
+  <div class="controls-left">
+    <button class="ctrl-btn" id="btnLeft" aria-label="Steer Left">◀</button>
+    <button class="ctrl-btn" id="btnRight" aria-label="Steer Right">▶</button>
+  </div>
+  <div class="controls-right">
+    <button class="ctrl-action" id="btnAction">⬇️ DIVE</button>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div class="modal-backdrop" id="pauseModal">
+  <div class="modal-box">
+    <div class="modal-title">⏸ Run Paused</div>
+    <div class="item-desc" style="text-align:center;">
+      Steer: ◀ / ▶ or A / D • Dive / Haul: Space / Enter / Button<br>
+      Haul up before whales, walruses, or ice floes strike your line!
+    </div>
+    <div class="modal-actions">
+      <button class="action-btn equip" id="resumeBtn">▶ Resume</button>
+      <button class="action-btn" id="quitToNomeBtn">🗺️ Return to Nome</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSAY & PAYOUT MODAL -->
+<div class="modal-backdrop" id="assayModal">
+  <div class="modal-box">
+    <div class="modal-title">⚖️ Nome Assay &amp; Payout</div>
+    <div class="assay-rows" id="assayRows"></div>
+    <div class="modal-actions">
+      <button class="action-btn equip" id="launchAgainBtn">⚓ Launch Again</button>
+      <button class="action-btn" id="returnNomeBtn">🗺️ Return to Nome</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-msg" id="toastMsg"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+      let rad = typeof r === 'number' ? r : (Array.isArray(r) ? r[0] : 0);
+      if (w < 2 * rad) rad = w / 2;
+      if (h < 2 * rad) rad = h / 2;
+      this.beginPath();
+      this.moveTo(x + rad, y);
+      this.arcTo(x + w, y, x + w, y + h, rad);
+      this.arcTo(x + w, y + h, x, y + h, rad);
+      this.arcTo(x, y + h, x, y, rad);
+      this.arcTo(x, y, x + w, y, rad);
+      this.closePath();
+      return this;
+    };
+  }
+
+  const SAVE_KEY = 'nome_gold_dredger_v1_save';
+  const WORLD_WIDTH = 2800;
+  const BASE_SPOT_PRICE = 2200;
+
+  const SEASONS = [
+    { id: 'spring', name: 'Spring', icon: '🌧️', mult: 1.00, swell: 1.15, rain: 0.45, ice: false, skyTop: '#1e3c58', skyBot: '#6086a3', waterTop: '#164d6d', waterBot: '#071b2b' },
+    { id: 'summer', name: 'Summer', icon: '☀️', mult: 0.85, swell: 0.80, rain: 0.10, ice: false, skyTop: '#1c5385', skyBot: '#7db4d8', waterTop: '#19668c', waterBot: '#082236' },
+    { id: 'fall',   name: 'Fall',   icon: '🌬️', mult: 1.15, swell: 1.55, rain: 0.70, ice: false, skyTop: '#233245', skyBot: '#5e6b78', waterTop: '#143c54', waterBot: '#061522' },
+    { id: 'winter', name: 'Winter', icon: '❄️', mult: 1.65, swell: 0.00, rain: 0.00, ice: true,  skyTop: '#0d1e33', skyBot: '#395a7a', waterTop: '#0d3652', waterBot: '#04121f' }
+  ];
+
+  const RANKS = [
+    { level: 1, title: 'Greenhorn', oz: 0 },
+    { level: 2, title: 'Beach Sluicer', oz: 2.5 },
+    { level: 3, title: 'Norton Sound Diver', oz: 7 },
+    { level: 4, title: 'Subsea Prospector', oz: 15 },
+    { level: 5, title: 'Bering Captain', oz: 30 },
+    { level: 6, title: 'Ice-Shelf Veteran', oz: 55 },
+    { level: 7, title: 'Nome Gold Baron', oz: 95 },
+    { level: 8, title: 'Bering Gold Legend', oz: 160 }
+  ];
+
+  const CLAIMS = [
+    { id: 'nome_beach', name: 'Nome Beach Shallows', mapX: 0.52, mapY: 0.44, depthFt: 22, waterRatio: 0.56, richness: 1.0, reqRank: 1, cost: 0, desc: 'Calm nearshore cobble bars right off Front Street.' },
+    { id: 'sledge_island', name: 'Sledge Island Reef', mapX: 0.24, mapY: 0.55, depthFt: 36, waterRatio: 0.64, richness: 1.35, reqRank: 2, cost: 2800, desc: 'Rocky basalt reef with trapped coarse picker flakes.' },
+    { id: 'bluff_shelf', name: 'Bluff Gravel Shelf', mapX: 0.78, mapY: 0.52, depthFt: 45, waterRatio: 0.70, richness: 1.75, reqRank: 3, cost: 6500, desc: 'Ancient drowned river channel loaded with heavy nuggets.' },
+    { id: 'tomcod_shoal', name: 'Tomcod Shoal', mapX: 0.46, mapY: 0.69, depthFt: 58, waterRatio: 0.76, richness: 2.25, reqRank: 4, cost: 14000, desc: 'Deep offshore glacial moraine swept by Bering swells.' },
+    { id: 'bering_deep', name: 'Bering Deep Paystreak', mapX: 0.68, mapY: 0.80, depthFt: 74, waterRatio: 0.82, richness: 3.10, reqRank: 5, cost: 28000, desc: 'Legendary bedrock crevices holding monster gold nuggets.' }
+  ];
+
+  const PERMITS = [
+    { id: 'suction', name: 'Tethered Suction Diver', cost: 0, desc: '4"-8" underwater suction nozzle for precision crevice vacuuming.' },
+    { id: 'clamshell', name: 'Clamshell / Excavator Bucket', cost: 4200, desc: 'Heavy steel clamshell bucket that scoops wide paydirt loads.' },
+    { id: 'winter_ice', name: 'Winter Ice-Hole Hookah Permit', cost: 3500, desc: 'Required to cut sea-ice holes and run heated hookah dives in Winter (1.65× spot!).' }
+  ];
+
+  const UPGRADES = [
+    { id: 'motor', name: 'Marine Diesel Motor', max: 5, baseCost: 900, desc: 'Boosts steaming speed and headwind resistance.' },
+    { id: 'pump', name: 'High-Pressure Suction Pump', max: 5, baseCost: 1100, desc: 'Faster vacuum/haul speed and deeper hose reach.' },
+    { id: 'sluice', name: 'Sluice Box Recovery Mat', max: 5, baseCost: 1200, desc: '+15% gold retention & assay value per level.' },
+    { id: 'suit', name: 'Heated Drysuit & Nitrox Air', max: 5, baseCost: 1000, desc: 'Longer underwater dive time and larger paydirt bag.' },
+    { id: 'pinger', name: 'Acoustic Hazard Pingers', max: 3, baseCost: 2200, desc: 'Automatically repels whales, walruses & ice floes with sonar pulses.' }
+  ];
+
+  const HULLS = [
+    { id: 'pontoon', name: 'Inflatable Pontoon Skiff', winterRig: 'Utility Snow Machine + Sluice Sled', cost: 0, speedBonus: 0, capBonus: 0, desc: 'Low twin pontoons, open suction pump frame, small outboard.' },
+    { id: 'barge', name: 'Submersible Suction Barge', winterRig: '4x4 Ice Pickup Truck + Heated Dive Shack Sled', cost: 5500, speedBonus: 18, capBonus: 1.2, desc: 'Flat steel deck barge, rear control shack, forward sluice box & hose reel.' },
+    { id: 'excavator', name: 'Excavator Clamshell Barge', winterRig: 'Tracked Ice Tractor (Crawler Cat) + Auger Sled', cost: 13500, speedBonus: 28, capBonus: 2.5, desc: 'Heavy steel pontoon hull, rotating excavator cab & articulated digging boom.' },
+    { id: 'megadredge', name: 'Offshore Bering Mega-Dredge', winterRig: 'Heavy Arctic Snowcat + Mobile Wash-Plant Sled', cost: 29000, speedBonus: 42, capBonus: 4.5, desc: 'Two-story tiered wheelhouse, towering wash-plant trommel, radar mast & floodlights.' }
+  ];
+
+  const PAINTS = [
+    { id: 'coast_red', name: 'Bering Rust & Red', cost: 0, primary: '#c0392b', secondary: '#e67e22', trim: '#ecf0f1' },
+    { id: 'cat_yellow', name: 'Klondike Gold', cost: 1200, primary: '#f1c40f', secondary: '#2c3e50', trim: '#f9e79f' },
+    { id: 'arctic_blue', name: 'Glacier Navy', cost: 1800, primary: '#2980b9', secondary: '#1abc9c', trim: '#dff9fb' },
+    { id: 'tundra_green', name: 'Seward Pine', cost: 2400, primary: '#27ae60', secondary: '#1e3799', trim: '#f5cd79' },
+    { id: 'stealth_black', name: 'Midnight Icebreaker', cost: 3600, primary: '#2f3640', secondary: '#e84118', trim: '#fbc531' }
+  ];
+
+  const BUYERS = ['Nome Assay Office', 'Anchorage Bullion', 'Fairbanks Refinery', 'Bering Gold Exchange'];
+
+  function defaultState() {
+    return {
+      bankroll: 650,
+      careerOz: 0,
+      careerEarnings: 0,
+      seasonIdx: 1,
+      selectedClaim: 'nome_beach',
+      ownedClaims: ['nome_beach'],
+      ownedPermits: ['suction'],
+      selectedMethod: 'suction',
+      upgrades: { motor: 0, pump: 0, sluice: 0, suit: 0, pinger: 0 },
+      ownedHulls: ['pontoon'],
+      selectedHull: 'pontoon',
+      ownedPaints: ['coast_red'],
+      selectedPaint: 'coast_red',
+      muted: false,
+      contract: null
+    };
+  }
+
+  let state = defaultState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = Object.assign(defaultState(), parsed);
+        state.upgrades = Object.assign(defaultState().upgrades, parsed.upgrades || {});
+      }
+    } catch (e) {}
+    if (!state.contract) generateContract(false);
+  }
+
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function getRank() {
+    let r = RANKS[0];
+    for (const rank of RANKS) {
+      if (state.careerOz >= rank.oz) r = rank;
+    }
+    return r;
+  }
+
+  function generateContract(shouldSave = true) {
+    const rank = getRank().level;
+    const buyer = BUYERS[Math.floor(Math.random() * BUYERS.length)];
+    const isNuggetOrder = Math.random() < 0.35;
+    if (isNuggetOrder) {
+      const targetNuggets = Math.min(8, 2 + Math.floor(rank * 0.8));
+      const bonus = Math.round(900 + targetNuggets * 450);
+      state.contract = { buyer, type: 'nuggets', target: targetNuggets, progress: 0, bonus };
+    } else {
+      const targetOz = +(1.0 + rank * 0.65 + Math.random() * 0.6).toFixed(2);
+      const bonus = Math.round(targetOz * 850);
+      state.contract = { buyer, type: 'oz', target: targetOz, progress: 0, bonus };
+    }
+    if (shouldSave) saveState();
+  }
+
+  const AudioSys = {
+    ctx: null,
+    muted: false,
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') {
+          try { this.ctx.resume(); } catch (e) {}
+        }
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      } catch (e) {}
+    },
+    tone(freq, dur, type = 'sine', vol = 0.08, slideTo = null) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    },
+    goldChime(big = false) {
+      if (big) {
+        this.tone(880, 0.14, 'triangle', 0.11, 1320);
+        setTimeout(() => this.tone(1320, 0.22, 'sine', 0.11, 1760), 70);
+      } else {
+        this.tone(720 + Math.random() * 240, 0.09, 'sine', 0.07, 1100);
+      }
+    },
+    bubble() { this.tone(240 + Math.random() * 140, 0.07, 'sine', 0.035, 520); },
+    winch() { this.tone(140, 0.12, 'sawtooth', 0.04, 180); },
+    alarm() { this.tone(660, 0.15, 'square', 0.07, 440); },
+    pinger() { this.tone(1450, 0.25, 'sine', 0.08, 1200); },
+    enginePulse() { this.tone(68, 0.08, 'sawtooth', 0.025, 62); },
+    iceTrackPulse() {
+      this.tone(54, 0.09, 'sawtooth', 0.032, 46);
+      this.tone(110, 0.05, 'triangle', 0.02, 85);
+    },
+    iceAuger() {
+      this.tone(190, 0.16, 'sawtooth', 0.06, 130);
+      setTimeout(() => this.tone(240, 0.14, 'square', 0.04, 150), 90);
+    }
+  };
+
+  function buildHullSVG(hullId, paint) {
+    const p = paint.primary, s = paint.secondary, t = paint.trim;
+    let body = '';
+    if (hullId === 'pontoon') {
+      body = `
+        <rect x="26" y="48" width="128" height="12" rx="6" fill="${p}" stroke="#111" stroke-width="2"/>
+        <rect x="38" y="42" width="104" height="8" rx="3" fill="${s}" stroke="#111" stroke-width="1.5"/>
+        <rect x="65" y="28" width="44" height="14" rx="2" fill="${t}" stroke="#111" stroke-width="1.5"/>
+        <rect x="75" y="20" width="22" height="8" fill="#555" stroke="#111" stroke-width="1.2"/>
+        <rect x="24" y="34" width="10" height="18" rx="2" fill="#333"/>
+        <path d="M118 38 L144 38 L148 44 L118 44 Z" fill="#95a5a6" stroke="#111" stroke-width="1.2"/>
+      `;
+    } else if (hullId === 'barge') {
+      body = `
+        <polygon points="20,44 160,44 152,60 28,60" fill="${p}" stroke="#111" stroke-width="2"/>
+        <rect x="32" y="22" width="38" height="22" rx="2" fill="${s}" stroke="#111" stroke-width="1.5"/>
+        <rect x="40" y="27" width="18" height="9" fill="#8be4ff" stroke="#111" stroke-width="1"/>
+        <rect x="82" y="30" width="58" height="14" rx="2" fill="${t}" stroke="#111" stroke-width="1.5"/>
+        <circle cx="146" cy="36" r="7" fill="#f6c032" stroke="#111" stroke-width="1.5"/>
+      `;
+    } else if (hullId === 'excavator') {
+      body = `
+        <polygon points="16,44 164,44 156,62 24,62" fill="${p}" stroke="#111" stroke-width="2"/>
+        <rect x="52" y="24" width="44" height="20" rx="3" fill="${s}" stroke="#111" stroke-width="1.5"/>
+        <rect x="66" y="28" width="22" height="10" fill="#8be4ff" stroke="#111" stroke-width="1"/>
+        <polyline points="96,34 128,14 148,38" fill="none" stroke="${t}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M143,38 L156,42 L150,52 L140,46 Z" fill="#333" stroke="#111" stroke-width="1.5"/>
+      `;
+    } else {
+      body = `
+        <polygon points="10,44 170,44 160,64 20,64" fill="${p}" stroke="#111" stroke-width="2"/>
+        <rect x="24" y="26" width="46" height="18" fill="${s}" stroke="#111" stroke-width="1.5"/>
+        <rect x="30" y="12" width="34" height="14" fill="${t}" stroke="#111" stroke-width="1.5"/>
+        <rect x="36" y="15" width="22" height="7" fill="#8be4ff" stroke="#111" stroke-width="1"/>
+        <line x1="47" y1="12" x2="47" y2="3" stroke="#fff" stroke-width="2"/>
+        <circle cx="47" cy="4" r="3" fill="#ff4757"/>
+        <rect x="82" y="18" width="62" height="26" rx="4" fill="#7f8c8d" stroke="#111" stroke-width="1.5"/>
+        <line x1="92" y1="18" x2="92" y2="44" stroke="${p}" stroke-width="3"/>
+        <line x1="112" y1="18" x2="112" y2="44" stroke="${p}" stroke-width="3"/>
+        <line x1="132" y1="18" x2="132" y2="44" stroke="${p}" stroke-width="3"/>
+        <line x1="154" y1="44" x2="154" y2="14" stroke="#ecf0f1" stroke-width="2.5"/>
+        <circle cx="154" cy="14" r="4" fill="#ffe17d"/>
+      `;
+    }
+    return `<svg viewBox="0 0 180 72" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+  }
+
+  const mapCanvas = document.getElementById('mapCanvas');
+  const mapCtx = mapCanvas.getContext('2d');
+
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function renderHome() {
+    const rank = getRank();
+    const season = SEASONS[state.seasonIdx];
+    document.getElementById('rankLabel').textContent = `Lvl ${rank.level} ${rank.title} • ${state.careerOz.toFixed(2)} oz`;
+    document.getElementById('bankrollPill').textContent = `$${Math.floor(state.bankroll).toLocaleString()}`;
+    document.getElementById('seasonCycleBtn').textContent = `${season.icon} ${season.name} (${season.mult.toFixed(2)}×)`;
+
+    const c = state.contract;
+    document.getElementById('contractBuyer').textContent = `📜 ${c.buyer} Contract`;
+    const cText = c.type === 'oz'
+      ? `Deliver ${c.target.toFixed(2)} oz gold (${c.progress.toFixed(2)}/${c.target.toFixed(2)}) for +$${c.bonus.toLocaleString()} bonus`
+      : `Deliver ${c.target} chunky nuggets (${c.progress}/${c.target}) for +$${c.bonus.toLocaleString()} bonus`;
+    document.getElementById('contractDesc').textContent = cText;
+
+    renderMap();
+    renderSelectedClaimCard();
+    renderClaimsAndUpgrades();
+    renderYard();
+  }
+
+  function renderMap() {
+    const rect = mapCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(300, Math.floor(rect.width));
+    const h = Math.max(200, Math.floor(rect.height));
+    if (mapCanvas.width !== w * dpr || mapCanvas.height !== h * dpr) {
+      mapCanvas.width = w * dpr;
+      mapCanvas.height = h * dpr;
+    }
+    mapCtx.save();
+    mapCtx.scale(dpr, dpr);
+
+    const seaGrad = mapCtx.createLinearGradient(0, 0, 0, h);
+    seaGrad.addColorStop(0, '#133a5c');
+    seaGrad.addColorStop(0.6, '#0d2b47');
+    seaGrad.addColorStop(1, '#081b2e');
+    mapCtx.fillStyle = seaGrad;
+    mapCtx.fillRect(0, 0, w, h);
+
+    mapCtx.strokeStyle = 'rgba(139, 228, 255, 0.14)';
+    mapCtx.lineWidth = 1;
+    [0.48, 0.62, 0.77].forEach((ry) => {
+      mapCtx.beginPath();
+      mapCtx.moveTo(0, h * ry);
+      mapCtx.bezierCurveTo(w * 0.3, h * (ry + 0.05), w * 0.65, h * (ry - 0.04), w, h * (ry + 0.06));
+      mapCtx.stroke();
+    });
+
+    mapCtx.beginPath();
+    mapCtx.moveTo(0, 0);
+    mapCtx.lineTo(w, 0);
+    mapCtx.lineTo(w, h * 0.36);
+    mapCtx.bezierCurveTo(w * 0.86, h * 0.38, w * 0.74, h * 0.32, w * 0.62, h * 0.34);
+    mapCtx.bezierCurveTo(w * 0.50, h * 0.36, w * 0.38, h * 0.28, w * 0.24, h * 0.33);
+    mapCtx.bezierCurveTo(w * 0.14, h * 0.36, w * 0.06, h * 0.29, 0, h * 0.31);
+    mapCtx.closePath();
+
+    const landGrad = mapCtx.createLinearGradient(0, 0, 0, h * 0.4);
+    const isWinter = SEASONS[state.seasonIdx].ice;
+    landGrad.addColorStop(0, isWinter ? '#c8dce8' : '#3a5743');
+    landGrad.addColorStop(1, isWinter ? '#96b4c7' : '#5c6b4d');
+    mapCtx.fillStyle = landGrad;
+    mapCtx.fill();
+    mapCtx.strokeStyle = isWinter ? '#e6f4ff' : '#d2c295';
+    mapCtx.lineWidth = 2.2;
+    mapCtx.stroke();
+
+    mapCtx.beginPath();
+    mapCtx.ellipse(w * 0.20, h * 0.51, 14, 7, -0.2, 0, Math.PI * 2);
+    mapCtx.fillStyle = isWinter ? '#b6cedc' : '#4a6148';
+    mapCtx.fill();
+    mapCtx.strokeStyle = '#d2c295';
+    mapCtx.lineWidth = 1.2;
+    mapCtx.stroke();
+
+    mapCtx.fillStyle = 'rgba(255,255,255,0.88)';
+    mapCtx.font = 'bold 11px sans-serif';
+    mapCtx.fillText('SEWARD PENINSULA', w * 0.06, h * 0.16);
+    mapCtx.fillStyle = 'rgba(139, 228, 255, 0.55)';
+    mapCtx.font = 'italic 11px sans-serif';
+    mapCtx.fillText('NORTON SOUND • BERING SEA', w * 0.05, h * 0.92);
+
+    const nx = w * 0.52, ny = h * 0.33;
+    mapCtx.fillStyle = '#f6c032';
+    mapCtx.beginPath();
+    mapCtx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+    mapCtx.fill();
+    mapCtx.fillStyle = '#fff';
+    mapCtx.font = 'bold 11px sans-serif';
+    mapCtx.fillText('★ NOME', nx + 7, ny + 4);
+
+    const cx = w - 30, cy = 28;
+    mapCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+    mapCtx.lineWidth = 1.2;
+    mapCtx.beginPath();
+    mapCtx.arc(cx, cy, 13, 0, Math.PI * 2);
+    mapCtx.moveTo(cx, cy - 16); mapCtx.lineTo(cx, cy + 16);
+    mapCtx.moveTo(cx - 16, cy); mapCtx.lineTo(cx + 16, cy);
+    mapCtx.stroke();
+    mapCtx.fillStyle = '#f6c032';
+    mapCtx.font = 'bold 9px sans-serif';
+    mapCtx.fillText('N', cx - 3, cy - 18);
+
+    CLAIMS.forEach((claim) => {
+      const px = w * claim.mapX;
+      const py = h * claim.mapY;
+      const owned = state.ownedClaims.includes(claim.id);
+      const selected = state.selectedClaim === claim.id;
+
+      mapCtx.save();
+      mapCtx.strokeStyle = selected ? '#ffe17d' : (owned ? '#2ed573' : 'rgba(255,255,255,0.4)');
+      mapCtx.lineWidth = selected ? 2.4 : 1.4;
+      mapCtx.setLineDash([4, 3]);
+      mapCtx.strokeRect(px - 18, py - 10, 36, 20);
+      mapCtx.restore();
+
+      mapCtx.fillStyle = selected ? '#f6c032' : (owned ? '#2ed573' : '#7f8c8d');
+      mapCtx.beginPath();
+      mapCtx.arc(px, py, selected ? 6 : 4.5, 0, Math.PI * 2);
+      mapCtx.fill();
+
+      mapCtx.fillStyle = selected ? '#ffe17d' : '#e0eefc';
+      mapCtx.font = selected ? 'bold 10px sans-serif' : '10px sans-serif';
+      mapCtx.textAlign = 'center';
+      mapCtx.fillText(claim.name.split(' ')[0] + (owned ? '' : ' 🔒'), px, py + 21);
+      mapCtx.textAlign = 'left';
+    });
+
+    mapCtx.restore();
+  }
+
+  mapCanvas.addEventListener('click', (e) => {
+    const rect = mapCanvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    let closest = null, bestD = 0.14;
+    for (const c of CLAIMS) {
+      const d = Math.hypot(c.mapX - x, c.mapY - y);
+      if (d < bestD) { bestD = d; closest = c; }
+    }
+    if (closest) {
+      state.selectedClaim = closest.id;
+      saveState();
+      renderMap();
+      renderSelectedClaimCard();
+    }
+  });
+
+  function renderSelectedClaimCard() {
+    const claim = CLAIMS.find(c => c.id === state.selectedClaim) || CLAIMS[0];
+    const season = SEASONS[state.seasonIdx];
+    const owned = state.ownedClaims.includes(claim.id);
+    const spot = Math.round(BASE_SPOT_PRICE * season.mult);
+
+    document.getElementById('selClaimName').textContent = claim.name;
+    document.getElementById('selClaimMeta').textContent =
+      `Depth: ${claim.depthFt} ft • Richness: ${claim.richness}× • ${season.name} Spot: $${spot.toLocaleString()}/oz`;
+    document.getElementById('selClaimStatus').textContent = owned ? '✅ Owned Lease' : `🔒 Lease: $${claim.cost.toLocaleString()} (Lvl ${claim.reqRank})`;
+
+    const mWrap = document.getElementById('methodSelector');
+    mWrap.innerHTML = '';
+    PERMITS.forEach(p => {
+      const hasPermit = state.ownedPermits.includes(p.id);
+      const btn = document.createElement('button');
+      btn.className = 'method-chip' + (state.selectedMethod === p.id ? ' active' : '') + (!hasPermit ? ' locked' : '');
+      btn.innerHTML = `${p.id === 'suction' ? '🤿' : p.id === 'clamshell' ? '🏗️' : '❄️'} ${p.name.split(' ')[0]} ${hasPermit ? '' : '🔒'}`;
+      btn.onclick = () => {
+        if (!hasPermit) {
+          showToast(`Buy ${p.name} in Claims & Permits!`);
+          return;
+        }
+        state.selectedMethod = p.id;
+        saveState();
+        renderSelectedClaimCard();
+      };
+      mWrap.appendChild(btn);
+    });
+
+    const launchBtn = document.getElementById('launchRunBtn');
+    if (!owned) {
+      launchBtn.disabled = true;
+      launchBtn.textContent = '🔒 LEASE THIS CLAIM IN CLAIMS & PERMITS';
+    } else if (season.ice && !state.ownedPermits.includes('winter_ice')) {
+      launchBtn.disabled = true;
+      launchBtn.textContent = '❄️ BUY WINTER ICE-HOLE PERMIT TO DREDGE IN WINTER';
+    } else {
+      launchBtn.disabled = false;
+      launchBtn.textContent = season.ice ? '❄️ LAUNCH WINTER ICE-HOLE DIVE' : '⚓ LAUNCH DREDGE RUN';
+    }
+  }
+
+  function renderClaimsAndUpgrades() {
+    const rank = getRank().level;
+
+    const uGrid = document.getElementById('upgradesGrid');
+    uGrid.innerHTML = '';
+    UPGRADES.forEach(u => {
+      const lvl = state.upgrades[u.id] || 0;
+      const cost = Math.round(u.baseCost * Math.pow(1.65, lvl));
+      const maxed = lvl >= u.max;
+      let pips = '';
+      for (let i = 0; i < u.max; i++) pips += `<div class="lvl-pip ${i < lvl ? 'filled' : ''}"></div>`;
+      const card = document.createElement('div');
+      card.className = 'item-card';
+      card.innerHTML = `
+        <div>
+          <div class="item-title">${u.name} (Lvl ${lvl}/${u.max})</div>
+          <div class="item-desc">${u.desc}</div>
+          <div class="lvl-bar">${pips}</div>
+        </div>
+        <button class="action-btn ${maxed ? '' : 'buy'}" ${maxed || state.bankroll < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAXED OUT' : `Upgrade • $${cost.toLocaleString()}`}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (maxed || state.bankroll < cost) return;
+        state.bankroll -= cost;
+        state.upgrades[u.id] = lvl + 1;
+        AudioSys.goldChime(false);
+        saveState();
+        renderHome();
+      };
+      uGrid.appendChild(card);
+    });
+
+    const pGrid = document.getElementById('permitsGrid');
+    pGrid.innerHTML = '';
+    PERMITS.forEach(p => {
+      const owned = state.ownedPermits.includes(p.id);
+      const card = document.createElement('div');
+      card.className = 'item-card' + (owned ? ' selected' : '');
+      card.innerHTML = `
+        <div>
+          <div class="item-title">${p.name}</div>
+          <div class="item-desc">${p.desc}</div>
+        </div>
+        <button class="action-btn ${owned ? '' : 'buy'}" ${owned || state.bankroll < p.cost ? 'disabled' : ''}>
+          ${owned ? '✅ Permit Owned' : `Buy Permit • $${p.cost.toLocaleString()}`}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (owned || state.bankroll < p.cost) return;
+        state.bankroll -= p.cost;
+        state.ownedPermits.push(p.id);
+        state.selectedMethod = p.id;
+        AudioSys.goldChime(true);
+        saveState();
+        renderHome();
+      };
+      pGrid.appendChild(card);
+    });
+
+    const cGrid = document.getElementById('claimsGrid');
+    cGrid.innerHTML = '';
+    CLAIMS.forEach(c => {
+      const owned = state.ownedClaims.includes(c.id);
+      const lockedRank = rank < c.reqRank;
+      const card = document.createElement('div');
+      card.className = 'item-card' + (state.selectedClaim === c.id ? ' selected' : '');
+      card.innerHTML = `
+        <div>
+          <div class="item-title">${c.name}</div>
+          <div class="item-desc">${c.desc}<br>Depth: ${c.depthFt} ft • Richness: ${c.richness}× • Req: Lvl ${c.reqRank}</div>
+        </div>
+        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && (lockedRank || state.bankroll < c.cost)) ? 'disabled' : ''}>
+          ${owned ? (state.selectedClaim === c.id ? '✅ Selected' : 'Select Claim') : (lockedRank ? `Requires Rank Lvl ${c.reqRank}` : `Lease • $${c.cost.toLocaleString()}`)}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (owned) {
+          state.selectedClaim = c.id;
+          saveState();
+          renderHome();
+        } else if (!lockedRank && state.bankroll >= c.cost) {
+          state.bankroll -= c.cost;
+          state.ownedClaims.push(c.id);
+          state.selectedClaim = c.id;
+          AudioSys.goldChime(true);
+          saveState();
+          renderHome();
+        }
+      };
+      cGrid.appendChild(card);
+    });
+  }
+
+  function renderYard() {
+    const curPaint = PAINTS.find(p => p.id === state.selectedPaint) || PAINTS[0];
+    const hGrid = document.getElementById('hullsGrid');
+    hGrid.innerHTML = '';
+    HULLS.forEach(h => {
+      const owned = state.ownedHulls.includes(h.id);
+      const equipped = state.selectedHull === h.id;
+      const card = document.createElement('div');
+      card.className = 'item-card' + (equipped ? ' selected' : '');
+      card.innerHTML = `
+        <div class="svg-preview-box">${buildHullSVG(h.id, curPaint)}</div>
+        <div>
+          <div class="item-title">${h.name}</div>
+          <div class="item-desc">${h.desc}<br><span style="color:#8be4ff;font-weight:700;">❄️ Winter Rig: ${h.winterRig}</span></div>
+        </div>
+        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && state.bankroll < h.cost) ? 'disabled' : ''}>
+          ${equipped ? '✅ Active Dredge' : (owned ? 'Equip Hull' : `Buy • $${h.cost.toLocaleString()}`)}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (owned) {
+          state.selectedHull = h.id;
+          saveState();
+          renderYard();
+        } else if (state.bankroll >= h.cost) {
+          state.bankroll -= h.cost;
+          state.ownedHulls.push(h.id);
+          state.selectedHull = h.id;
+          AudioSys.goldChime(true);
+          saveState();
+          renderHome();
+        }
+      };
+      hGrid.appendChild(card);
+    });
+
+    const pGrid = document.getElementById('paintsGrid');
+    pGrid.innerHTML = '';
+    PAINTS.forEach(p => {
+      const owned = state.ownedPaints.includes(p.id);
+      const equipped = state.selectedPaint === p.id;
+      const card = document.createElement('div');
+      card.className = 'item-card' + (equipped ? ' selected' : '');
+      card.innerHTML = `
+        <div class="svg-preview-box">${buildHullSVG(state.selectedHull, p)}</div>
+        <div class="item-title">${p.name}</div>
+        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && state.bankroll < p.cost) ? 'disabled' : ''}>
+          ${equipped ? '✅ Active Livery' : (owned ? 'Apply Paint' : `Buy • $${p.cost.toLocaleString()}`)}
+        </button>
+      `;
+      card.querySelector('button').onclick = () => {
+        if (owned) {
+          state.selectedPaint = p.id;
+          saveState();
+          renderYard();
+        } else if (state.bankroll >= p.cost) {
+          state.bankroll -= p.cost;
+          state.ownedPaints.push(p.id);
+          state.selectedPaint = p.id;
+          AudioSys.goldChime(false);
+          saveState();
+          renderHome();
+        }
+      };
+      pGrid.appendChild(card);
+    });
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+    if (tabId === 'tabMap') setTimeout(renderMap, 20);
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.querySelectorAll('.back-map-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.back));
+  });
+
+  document.getElementById('seasonCycleBtn').addEventListener('click', () => {
+    state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
+    saveState();
+    renderHome();
+  });
+
+  document.getElementById('newContractBtn').addEventListener('click', () => {
+    generateContract(true);
+    renderHome();
+    showToast('New buyer contract posted!');
+  });
+
+  const gameCanvas = document.getElementById('gameCanvas');
+  const ctx = gameCanvas.getContext('2d');
+
+  let gameActive = false;
+  let paused = false;
+  let rafId = null;
+  let lastTime = 0;
+
+  const input = { left: false, right: false, pointerSteer: 0 };
+
+  function clearInputs() {
+    input.left = false;
+    input.right = false;
+    input.pointerSteer = 0;
+    document.getElementById('btnLeft').classList.remove('active');
+    document.getElementById('btnRight').classList.remove('active');
+  }
+
+  let run = null;
+
+  function startRun() {
+    AudioSys.init();
+    const claim = CLAIMS.find(c => c.id === state.selectedClaim) || CLAIMS[0];
+    const season = SEASONS[state.seasonIdx];
+    const hull = HULLS.find(h => h.id === state.selectedHull) || HULLS[0];
+    const paint = PAINTS.find(p => p.id === state.selectedPaint) || PAINTS[0];
+
+    const method = season.ice ? 'winter_ice' : state.selectedMethod;
+
+    const seabed = [];
+    for (let x = 0; x <= WORLD_WIDTH; x += 20) {
+      const hOff = Math.sin(x * 0.0055) * 26 + Math.cos(x * 0.017) * 14 + Math.sin(x * 0.04) * 6;
+      seabed.push(hOff);
+    }
+
+    const boulders = [];
+    for (let i = 0; i < 24; i++) {
+      boulders.push({ x: 120 + Math.random() * (WORLD_WIDTH - 240), r: 16 + Math.random() * 22 });
+    }
+    const kelps = [];
+    for (let i = 0; i < 34; i++) {
+      kelps.push({ x: 80 + Math.random() * (WORLD_WIDTH - 160), h: 36 + Math.random() * 48, phase: Math.random() * 6.28 });
+    }
+
+    const goldNodes = [];
+    const hotspots = [420, 960, 1480, 2020, 2460].map(x => x + (Math.random() - 0.5) * 180);
+    for (let i = 0; i < 65; i++) {
+      const hs = hotspots[i % hotspots.length];
+      const gx = Math.max(80, Math.min(WORLD_WIDTH - 80, hs + (Math.random() - 0.5) * 260));
+      const roll = Math.random();
+      let type = 'flour', oz = 0.04, r = 5;
+      if (roll > 0.82) { type = 'nugget'; oz = 0.18 * claim.richness; r = 10; }
+      else if (roll > 0.45) { type = 'flake'; oz = 0.09 * claim.richness; r = 7; }
+      else { oz = 0.045 * claim.richness; }
+      goldNodes.push({ x: gx, type, oz, r, collected: false, sparkle: Math.random() * 6.28 });
+    }
+    const monsterX = hotspots[Math.floor(Math.random() * hotspots.length)];
+    goldNodes.push({ x: monsterX, type: 'monster', oz: 0.65 * claim.richness, r: 15, collected: false, sparkle: 0 });
+
+    const maxAir = 22 + state.upgrades.suit * 7;
+    const bagCap = 1.1 + state.upgrades.suit * 0.55 + hull.capBonus * 0.35;
+
+    run = {
+      claim, season, hull, paint, method,
+      timeLeft: 120,
+      camX: 1100,
+      boatX: 1400,
+      boatVx: 0,
+      facing: 1,
+      wheelPhase: 0,
+      iceHoles: [],
+      wind: (Math.random() - 0.5) * 18,
+      waveT: 0,
+      seabed, boulders, kelps, goldNodes, hotspots,
+      rigState: 'surface',
+      rigX: 1400,
+      rigY: 0,
+      air: maxAir,
+      maxAir,
+      bagOz: 0,
+      bagCap,
+      bankedOz: 0,
+      nuggetsFound: 0,
+      monsterFound: false,
+      particles: [],
+      rain: Array.from({ length: 48 }, () => ({ x: Math.random() * 1200, y: Math.random() * 600, l: 12 + Math.random() * 14 })),
+      snow: Array.from({ length: 55 }, () => ({ x: Math.random() * 1400, y: Math.random() * 400, r: 1.5 + Math.random() * 2.2, s: 18 + Math.random() * 24 })),
+      hazards: [],
+      hazardTimer: 9 + Math.random() * 6,
+      pingRings: [],
+      engineSoundT: 0
+    };
+
+    document.getElementById('homeScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+    document.getElementById('assayModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('hazardAlert').style.display = 'none';
+
+    gameActive = true;
+    paused = false;
+    clearInputs();
+    resizeGameCanvas();
+    updateHUD();
+    lastTime = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(gameLoop);
+  }
+
+  function resizeGameCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    gameCanvas.width = Math.floor(w * dpr);
+    gameCanvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', () => {
+    if (gameActive) resizeGameCanvas();
+    else renderMap();
+  });
+
+  function getSeabedY(worldX, screenH) {
+    const baseSeabed = screenH * (run.claim.waterRatio + 0.16);
+    const idx = Math.max(0, Math.min(run.seabed.length - 2, Math.floor(worldX / 20)));
+    const frac = (worldX % 20) / 20;
+    const h1 = run.seabed[idx], h2 = run.seabed[idx + 1];
+    return baseSeabed + h1 + (h2 - h1) * frac;
+  }
+
+  function getWaterSurfaceY(worldX, screenH) {
+    const baseSurf = screenH * 0.30;
+    if (run.season.ice) return baseSurf;
+    const sw = run.season.swell;
+    return baseSurf + Math.sin(worldX * 0.012 + run.waveT * 2.2) * (7 * sw) + Math.cos(worldX * 0.025 - run.waveT * 1.5) * (3.5 * sw);
+  }
+
+  function toggleAction() {
+    if (!run || !gameActive || paused) return;
+    AudioSys.init();
+    if (run.rigState === 'surface') {
+      const sledX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
+      run.rigState = 'descending';
+      run.rigX = sledX;
+      run.rigY = getWaterSurfaceY(sledX, window.innerHeight) + 18;
+      if (run.season.ice) {
+        const existing = run.iceHoles.find(hx => Math.abs(hx - sledX) < 34);
+        if (!existing) {
+          run.iceHoles.push(sledX);
+          spawnParticles(sledX, getWaterSurfaceY(sledX, window.innerHeight), '#dff9fb', 14);
+          AudioSys.iceAuger();
+          showToast('❄️ Cut new ice hole beneath sled!');
+        } else {
+          AudioSys.winch();
+        }
+      } else {
+        AudioSys.winch();
+      }
+    } else if (run.rigState === 'descending' || run.rigState === 'dredging') {
+      run.rigState = 'hauling';
+      AudioSys.winch();
+    }
+  }
+
+  function spawnParticles(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      run.particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 40,
+        vy: -20 - Math.random() * 45,
+        life: 0.6 + Math.random() * 0.5,
+        r: 2 + Math.random() * 3,
+        color
+      });
+    }
+  }
+
+  function update(dt) {
+    if (!run || !gameActive || paused) return;
+
+    const screenW = window.innerWidth;
+    const screenH = window.innerHeight;
+    run.waveT += dt;
+    run.timeLeft -= dt;
+    if (run.timeLeft <= 0) {
+      run.timeLeft = 0;
+      endRun();
+      return;
+    }
+
+    let steer = 0;
+    if (input.left) steer = -1;
+    else if (input.right) steer = 1;
+    else if (input.pointerSteer !== 0) steer = input.pointerSteer;
+
+    const motorLvl = state.upgrades.motor;
+    const pumpLvl = state.upgrades.pump;
+    const baseSpeed = 95 + motorLvl * 26 + run.hull.speedBonus;
+    const headwindResist = Math.max(0.2, 1 - motorLvl * 0.14);
+    const windPush = run.season.ice ? (run.wind * 0.85 * headwindResist) : (run.wind * 2.1 * headwindResist);
+
+    if (run.rigState === 'surface') {
+      const targetVx = steer * baseSpeed + (steer !== 0 ? windPush : (run.season.ice ? 0 : windPush * 0.25));
+      run.boatVx += (targetVx - run.boatVx) * Math.min(1, dt * (run.season.ice ? 7 : 5));
+      run.boatX = Math.max(120, Math.min(WORLD_WIDTH - 120, run.boatX + run.boatVx * dt));
+      if (steer !== 0) run.facing = steer > 0 ? 1 : -1;
+      run.wheelPhase += Math.abs(run.boatVx) * dt * 0.12;
+      run.air = Math.min(run.maxAir, run.air + dt * 6);
+      if (Math.abs(steer) > 0) {
+        if (run.season.ice && Math.random() < dt * 16) {
+          const surfY = getWaterSurfaceY(run.boatX, screenH);
+          spawnParticles(run.boatX - run.facing * 24, surfY - 6, 'rgba(235,248,255,0.85)', 1);
+        }
+        run.engineSoundT -= dt;
+        if (run.engineSoundT <= 0) {
+          if (run.season.ice) AudioSys.iceTrackPulse();
+          else AudioSys.enginePulse();
+          run.engineSoundT = 0.20;
+        }
+      }
+    } else {
+      run.boatVx *= 0.88;
+      const anchorX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
+      const surfY = getWaterSurfaceY(anchorX, screenH);
+      const bedY = getSeabedY(run.rigX, screenH) - 10;
+      const dropSpeed = 120 + pumpLvl * 28;
+      const haulSpeed = 155 + pumpLvl * 34;
+
+      if (run.rigState === 'descending') {
+        run.rigY += dropSpeed * dt;
+        if (run.rigY >= bedY) {
+          run.rigY = bedY;
+          run.rigState = 'dredging';
+          if (run.method === 'clamshell') {
+            scoopGold(run.rigX, 62 + pumpLvl * 8);
+            run.rigState = 'hauling';
+            AudioSys.winch();
+          }
+        }
+      } else if (run.rigState === 'dredging') {
+        const diverSpeed = 85 + motorLvl * 14;
+        const tetherMax = 120 + pumpLvl * 26;
+        run.rigX += steer * diverSpeed * dt;
+        run.rigX = Math.max(anchorX - tetherMax, Math.min(anchorX + tetherMax, run.rigX));
+        run.rigX = Math.max(60, Math.min(WORLD_WIDTH - 60, run.rigX));
+        run.rigY = getSeabedY(run.rigX, screenH) - 10;
+
+        scoopGold(run.rigX, 34 + pumpLvl * 5);
+
+        const drainRate = run.season.ice ? 1.35 : 1.0;
+        run.air -= dt * drainRate;
+        if (Math.random() < dt * 7) {
+          spawnParticles(run.rigX, run.rigY - 12, 'rgba(180,235,255,0.7)', 1);
+          if (Math.random() < 0.25) AudioSys.bubble();
+        }
+        if (run.air <= 0) {
+          run.air = 0;
+          run.rigState = 'hauling';
+          showToast('⚠️ Low Air! Emergency Haul!');
+        }
+      } else if (run.rigState === 'hauling') {
+        run.rigY -= haulSpeed * dt;
+        run.rigX += (anchorX - run.rigX) * Math.min(1, dt * 4);
+        if (run.rigY <= surfY + 14) {
+          run.rigState = 'surface';
+          if (run.bagOz > 0) {
+            run.bankedOz += run.bagOz;
+            showToast(`🪙 Banked +${run.bagOz.toFixed(2)} oz into Sluice!`);
+            run.bagOz = 0;
+            AudioSys.goldChime(true);
+          }
+        }
+      }
+    }
+
+    const focusX = run.rigState === 'surface' ? run.boatX : (run.boatX * 0.55 + run.rigX * 0.45);
+    const targetCam = Math.max(0, Math.min(WORLD_WIDTH - screenW, focusX - screenW / 2));
+    run.camX += (targetCam - run.camX) * Math.min(1, dt * 5.5);
+
+    run.hazardTimer -= dt;
+    if (run.hazardTimer <= 0) {
+      const fromLeft = Math.random() < 0.5;
+      const types = run.season.ice ? ['whale', 'walrus'] : ['whale', 'walrus', 'icefloe'];
+      const hType = types[Math.floor(Math.random() * types.length)];
+      const surfY = getWaterSurfaceY(run.boatX, screenH);
+      const hy = hType === 'icefloe' ? surfY + 6 : surfY + 55 + Math.random() * (screenH * 0.28);
+      run.hazards.push({
+        type: hType,
+        x: fromLeft ? Math.max(0, run.camX - 180) : Math.min(WORLD_WIDTH, run.camX + screenW + 180),
+        y: hy,
+        vx: (fromLeft ? 1 : -1) * (105 + Math.random() * 45),
+        repelled: false,
+        hit: false
+      });
+      run.hazardTimer = 11 + Math.random() * 8;
+      AudioSys.alarm();
+    }
+
+    let anyWarning = false;
+    for (let i = run.hazards.length - 1; i >= 0; i--) {
+      const hz = run.hazards[i];
+      hz.x += hz.vx * dt;
+
+      const distToBoat = Math.abs(hz.x - run.boatX);
+      if (!hz.repelled && distToBoat < 380) anyWarning = true;
+
+      if (!hz.repelled && state.upgrades.pinger > 0 && distToBoat < 160 + state.upgrades.pinger * 45) {
+        hz.repelled = true;
+        hz.vx = -hz.vx * 1.4;
+        run.pingRings.push({ x: run.boatX, y: getWaterSurfaceY(run.boatX, screenH) + 20, r: 10, maxR: 220, life: 1 });
+        AudioSys.pinger();
+        showToast('📡 Acoustic Pinger repelled hazard!');
+      }
+
+      if (!hz.hit && !hz.repelled && run.rigState !== 'surface') {
+        const hitX = Math.abs(hz.x - run.rigX) < 42;
+        const hitY = hz.y >= getWaterSurfaceY(run.boatX, screenH) - 10 && hz.y <= run.rigY + 24;
+        if (hitX && hitY) {
+          hz.hit = true;
+          const spilled = run.bagOz * 0.45;
+          run.bagOz = Math.max(0, run.bagOz - spilled);
+          run.rigState = 'hauling';
+          AudioSys.alarm();
+          showToast(`💥 Hazard struck line! Spilled ${spilled.toFixed(2)} oz!`);
+        }
+      }
+
+      if (hz.x < -300 || hz.x > WORLD_WIDTH + 300) run.hazards.splice(i, 1);
+    }
+
+    document.getElementById('hazardAlert').style.display = anyWarning ? 'block' : 'none';
+
+    for (let i = run.particles.length - 1; i >= 0; i--) {
+      const p = run.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) run.particles.splice(i, 1);
+    }
+    for (let i = run.pingRings.length - 1; i >= 0; i--) {
+      const pr = run.pingRings[i];
+      pr.r += 240 * dt;
+      pr.life -= dt * 1.1;
+      if (pr.life <= 0) run.pingRings.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  function scoopGold(x, radius) {
+    if (run.bagOz >= run.bagCap) return;
+    for (const g of run.goldNodes) {
+      if (g.collected) continue;
+      if (Math.abs(g.x - x) <= radius) {
+        g.collected = true;
+        const space = Math.max(0, run.bagCap - run.bagOz);
+        const gained = Math.min(space, g.oz);
+        run.bagOz += gained;
+        if (g.type === 'nugget' || g.type === 'monster') run.nuggetsFound++;
+        if (g.type === 'monster') {
+          run.monsterFound = true;
+          showToast('👑 CROWNED MONSTER NUGGET FOUND!');
+          AudioSys.goldChime(true);
+        } else {
+          AudioSys.goldChime(g.type === 'nugget');
+        }
+        spawnParticles(g.x, getSeabedY(g.x, window.innerHeight) - 8, '#ffe17d', g.type === 'monster' ? 16 : 6);
+        if (run.bagOz >= run.bagCap) {
+          showToast('🎒 Paydirt Bag Full! Haul Up!');
+          break;
+        }
+      }
+    }
+  }
+
+  function updateHUD() {
+    if (!run) return;
+    const totalOz = run.bankedOz + run.bagOz;
+    document.getElementById('hudClaim').textContent = `${run.claim.name.split(' ')[0]} • ${run.season.icon} ${run.season.name}`;
+    document.getElementById('hudGold').textContent = `🪙 ${run.bankedOz.toFixed(2)} oz (+${run.bagOz.toFixed(2)})`;
+
+    const airPct = Math.max(0, Math.min(100, (run.air / run.maxAir) * 100));
+    const fill = document.getElementById('hudAirFill');
+    fill.style.width = airPct + '%';
+    fill.style.background = airPct > 35 ? '#2ed573' : (airPct > 15 ? '#f6c032' : '#ff4757');
+    document.getElementById('hudAirLabel').textContent = run.season.ice ? 'Heat' : 'Air';
+
+    const wDir = run.wind >= 0 ? '→' : '←';
+    document.getElementById('hudWind').textContent = run.season.ice ? `❄️ ${Math.abs(Math.round(run.wind))} kt ${wDir}` : `💨 ${Math.abs(Math.round(run.wind))} kt ${wDir}`;
+
+    const c = state.contract;
+    const prog = c.type === 'oz' ? Math.min(c.target, c.progress + totalOz).toFixed(2) : Math.min(c.target, c.progress + run.nuggetsFound);
+    document.getElementById('hudContract').textContent = `📜 ${prog}/${c.target}${c.type === 'oz' ? ' oz' : ' nug'}`;
+
+    const mins = Math.floor(run.timeLeft / 60);
+    const secs = Math.floor(run.timeLeft % 60);
+    document.getElementById('hudTimer').textContent = `⏱ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    const actBtn = document.getElementById('btnAction');
+    if (run.rigState === 'surface') {
+      actBtn.textContent = run.season.ice ? '❄️ CUT ICE / DIVE' : (run.method === 'clamshell' ? '🏗️ DROP BUCKET' : '⬇️ DIVE');
+      actBtn.classList.remove('haul-mode');
+    } else if (run.rigState === 'hauling') {
+      actBtn.textContent = '⬆️ HAULING...';
+      actBtn.classList.add('haul-mode');
+    } else {
+      actBtn.textContent = '⬆️ HAUL UP';
+      actBtn.classList.add('haul-mode');
+    }
+  }
+
+  function render() {
+    if (!run || !gameActive) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const camX = run.camX;
+    const s = run.season;
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.34);
+    skyGrad.addColorStop(0, s.skyTop);
+    skyGrad.addColorStop(1, s.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h * 0.35);
+
+    drawParallaxMountains(w, h, camX, s.ice);
+
+    const waterGrad = ctx.createLinearGradient(0, h * 0.30, 0, h);
+    waterGrad.addColorStop(0, s.waterTop);
+    waterGrad.addColorStop(1, s.waterBot);
+    ctx.fillStyle = waterGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let sx = 0; sx <= w + 20; sx += 20) {
+      ctx.lineTo(sx, getWaterSurfaceY(camX + sx, h));
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+
+    for (const k of run.kelps) {
+      const sx = k.x - camX;
+      if (sx < -40 || sx > w + 40) continue;
+      const by = getSeabedY(k.x, h);
+      ctx.strokeStyle = 'rgba(34, 120, 74, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, by);
+      const sway = Math.sin(run.waveT * 2 + k.phase) * 14;
+      ctx.quadraticCurveTo(sx + sway, by - k.h * 0.5, sx + sway * 1.3, by - k.h);
+      ctx.stroke();
+    }
+
+    for (const b of run.boulders) {
+      const sx = b.x - camX;
+      if (sx < -50 || sx > w + 50) continue;
+      const by = getSeabedY(b.x, h);
+      ctx.fillStyle = '#2c3e50';
+      ctx.beginPath();
+      ctx.ellipse(sx, by - b.r * 0.3, b.r, b.r * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#1a252f';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let sx = 0; sx <= w + 20; sx += 20) {
+      ctx.lineTo(sx, getSeabedY(camX + sx, h));
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    const bedGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+    bedGrad.addColorStop(0, '#5a4a38');
+    bedGrad.addColorStop(0.45, '#3b3127');
+    bedGrad.addColorStop(1, '#1d1916');
+    ctx.fillStyle = bedGrad;
+    ctx.fill();
+
+    for (const hs of run.hotspots) {
+      const sx = hs - camX;
+      if (sx < -150 || sx > w + 150) continue;
+      const by = getSeabedY(hs, h);
+      const gr = ctx.createRadialGradient(sx, by, 4, sx, by, 95);
+      gr.addColorStop(0, 'rgba(246, 192, 50, 0.25)');
+      gr.addColorStop(1, 'rgba(246, 192, 50, 0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(sx - 95, by - 45, 190, 90);
+    }
+
+    for (const g of run.goldNodes) {
+      if (g.collected) continue;
+      const sx = g.x - camX;
+      if (sx < -30 || sx > w + 30) continue;
+      const by = getSeabedY(g.x, h) - 3;
+      const pulse = 0.8 + Math.sin(run.waveT * 5 + g.sparkle) * 0.2;
+      ctx.fillStyle = g.type === 'monster' ? '#ffe17d' : '#f6c032';
+      ctx.beginPath();
+      ctx.arc(sx, by, g.r * pulse, 0, Math.PI * 2);
+      ctx.fill();
+      if (g.type === 'monster') {
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👑', sx, by - 14);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    const boatScreenX = run.boatX - camX;
+    const boatSurfY = getWaterSurfaceY(run.boatX, h);
+    const sledScreenX = s.ice ? (boatScreenX - run.facing * 64) : boatScreenX;
+
+    if (run.rigState !== 'surface') {
+      const rx = run.rigX - camX;
+      const ry = run.rigY;
+      ctx.strokeStyle = run.method === 'clamshell' ? '#bdc3c7' : '#f1c40f';
+      ctx.lineWidth = run.method === 'clamshell' ? 3 : 4;
+      ctx.beginPath();
+      const hoseOriginX = s.ice ? sledScreenX : (boatScreenX + 14);
+      ctx.moveTo(hoseOriginX, boatSurfY + 4);
+      ctx.quadraticCurveTo((hoseOriginX + rx) * 0.5 - 18, (boatSurfY + ry) * 0.5 + 20, rx, ry);
+      ctx.stroke();
+
+      if (run.method === 'clamshell') {
+        ctx.fillStyle = '#e67e22';
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, 16, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1abc9c';
+        ctx.beginPath();
+        ctx.roundRect(rx - 12, ry - 14, 24, 14, 6);
+        ctx.fill();
+        ctx.fillStyle = '#f6c032';
+        ctx.beginPath();
+        ctx.arc(rx + 10, ry - 10, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#8be4ff';
+        ctx.beginPath();
+        ctx.arc(rx + 13, ry - 10, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (s.ice) {
+      const iceY = h * 0.30;
+      ctx.fillStyle = '#d6f0ff';
+      ctx.fillRect(0, iceY - 8, w, 20);
+      ctx.fillStyle = '#9ac7e0';
+      ctx.fillRect(0, iceY + 10, w, 8);
+      for (const hx of run.iceHoles) {
+        const hsx = hx - camX;
+        if (hsx < -50 || hsx > w + 50) continue;
+        ctx.fillStyle = s.waterTop;
+        ctx.fillRect(hsx - 22, iceY - 8, 44, 28);
+        ctx.strokeStyle = '#7db4d8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(hsx - 22, iceY - 8, 44, 26);
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(200, 238, 255, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let sx = 0; sx <= w + 20; sx += 20) {
+        const wy = getWaterSurfaceY(camX + sx, h);
+        if (sx === 0) ctx.moveTo(sx, wy);
+        else ctx.lineTo(sx, wy);
+      }
+      ctx.stroke();
+    }
+
+    if (s.ice) {
+      drawWinterIceRig(boatScreenX, h * 0.30 - 8, run.hull.id, run.paint, run.facing, run.wheelPhase);
+    } else {
+      drawCanvasDredge(boatScreenX, boatSurfY, run.hull.id, run.paint, false);
+    }
+
+    for (const hz of run.hazards) {
+      const sx = hz.x - camX;
+      if (sx < -120 || sx > w + 120) continue;
+      ctx.save();
+      ctx.translate(sx, hz.y);
+      if (hz.vx < 0) ctx.scale(-1, 1);
+      if (hz.type === 'whale') {
+        ctx.fillStyle = '#34495e';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 46, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-40, 0); ctx.lineTo(-62, -16); ctx.lineTo(-56, 0); ctx.lineTo(-62, 16);
+        ctx.closePath(); ctx.fill();
+      } else if (hz.type === 'walrus') {
+        ctx.fillStyle = '#6e4c36';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(18, 4, 4, 12);
+        ctx.fillRect(24, 4, 4, 10);
+      } else {
+        ctx.fillStyle = '#dff9fb';
+        ctx.beginPath();
+        ctx.moveTo(-36, 8); ctx.lineTo(-20, -14); ctx.lineTo(14, -10); ctx.lineTo(36, 8);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (const pr of run.pingRings) {
+      ctx.strokeStyle = `rgba(139, 228, 255, ${pr.life})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pr.x - camX, pr.y, pr.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const p of run.particles) {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.beginPath();
+      ctx.arc(p.x - camX, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (s.rain > 0) {
+      ctx.strokeStyle = `rgba(185, 220, 245, ${s.rain * 0.45})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const r of run.rain) {
+        r.x = (r.x + (run.wind * 0.25 + 2)) % w;
+        r.y = (r.y + 11) % (h * 0.34);
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x + 3, r.y + r.l);
+      }
+      ctx.stroke();
+    } else if (s.ice) {
+      ctx.fillStyle = 'rgba(235, 248, 255, 0.78)';
+      for (const sn of run.snow) {
+        sn.x = (sn.x + (run.wind * 0.14) + w) % w;
+        sn.y = (sn.y + sn.s * 0.03) % (h * 0.31);
+        ctx.beginPath();
+        ctx.arc(sn.x, sn.y, sn.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawSonarMiniMap(w, h);
+  }
+
+  function drawParallaxMountains(w, h, camX, isWinter) {
+    const baseY = h * 0.30;
+    ctx.fillStyle = isWinter ? '#5d7c99' : '#26425a';
+    ctx.beginPath();
+    ctx.moveTo(0, baseY);
+    for (let x = 0; x <= w + 60; x += 60) {
+      const wx = x + camX * 0.18;
+      const peak = Math.sin(wx * 0.004) * 38 + Math.cos(wx * 0.011) * 20;
+      ctx.lineTo(x, baseY - 30 - Math.abs(peak));
+    }
+    ctx.lineTo(w, baseY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawCanvasDredge(x, y, hullId, paint, isWinter) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (!isWinter) {
+      const tilt = Math.sin(run.waveT * 2.2 + run.boatX * 0.012) * 0.05 * run.season.swell;
+      ctx.rotate(tilt);
+    }
+    const p = paint.primary, s = paint.secondary, t = paint.trim;
+
+    if (hullId === 'pontoon') {
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.roundRect(-38, -4, 76, 11, 5); ctx.fill();
+      ctx.fillStyle = s;
+      ctx.fillRect(-28, -11, 56, 7);
+      ctx.fillStyle = t;
+      ctx.fillRect(-12, -22, 26, 11);
+    } else if (hullId === 'barge') {
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.moveTo(-48, -6); ctx.lineTo(48, -6); ctx.lineTo(42, 10); ctx.lineTo(-42, 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = s; ctx.fillRect(-38, -26, 26, 20);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(-33, -22, 14, 8);
+      ctx.fillStyle = t; ctx.fillRect(-4, -18, 38, 12);
+    } else if (hullId === 'excavator') {
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.moveTo(-54, -6); ctx.lineTo(54, -6); ctx.lineTo(46, 12); ctx.lineTo(-46, 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = s; ctx.fillRect(-20, -28, 32, 22);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(-8, -24, 16, 9);
+      ctx.strokeStyle = t; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(12, -18); ctx.lineTo(36, -38); ctx.lineTo(52, -14); ctx.stroke();
+    } else {
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.moveTo(-62, -6); ctx.lineTo(62, -6); ctx.lineTo(54, 14); ctx.lineTo(-54, 14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = s; ctx.fillRect(-48, -26, 36, 20);
+      ctx.fillStyle = t; ctx.fillRect(-42, -40, 26, 14);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(-38, -37, 18, 7);
+      ctx.fillStyle = '#7f8c8d'; ctx.fillRect(-2, -34, 48, 28);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(52, -6); ctx.lineTo(52, -38); ctx.stroke();
+      ctx.fillStyle = '#ffe17d'; ctx.beginPath(); ctx.arc(52, -38, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawWinterIceRig(x, iceTopY, hullId, paint, facing, wheelPhase) {
+    ctx.save();
+    ctx.translate(x, iceTopY);
+    ctx.scale(facing, 1);
+    const p = paint.primary, s = paint.secondary, t = paint.trim;
+
+    ctx.strokeStyle = '#95a5a6';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-20, -6);
+    ctx.lineTo(-42, -5);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#2c3e50';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-88, -1); ctx.lineTo(-40, -1); ctx.lineTo(-36, -5);
+    ctx.stroke();
+
+    if (hullId === 'pontoon') {
+      ctx.fillStyle = s; ctx.fillRect(-82, -10, 38, 8);
+      ctx.fillStyle = '#7f8c8d'; ctx.fillRect(-78, -18, 28, 8);
+      ctx.fillStyle = '#f6c032'; ctx.fillRect(-56, -16, 8, 6);
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-18, -9, 24, 8, 3); ctx.fill();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(10, -1); ctx.lineTo(28, -1); ctx.lineTo(32, -5); ctx.stroke();
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.moveTo(-18, -9); ctx.lineTo(22, -9); ctx.lineTo(14, -20); ctx.lineTo(-10, -18); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#8be4ff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(14, -27); ctx.stroke();
+      ctx.fillStyle = '#1e272e'; ctx.fillRect(-6, -27, 8, 11);
+      ctx.beginPath(); ctx.arc(-2, -31, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else if (hullId === 'barge') {
+      ctx.fillStyle = s; ctx.fillRect(-86, -26, 44, 24);
+      ctx.fillStyle = '#ffe17d'; ctx.fillRect(-76, -20, 12, 9);
+      ctx.fillStyle = '#bdc3c7'; ctx.fillRect(-50, -34, 4, 8);
+      ctx.fillStyle = p; ctx.fillRect(-24, -20, 48, 12);
+      ctx.fillStyle = t; ctx.fillRect(-6, -32, 22, 12);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(2, -29, 12, 7);
+      ctx.fillStyle = (Math.floor(run.waveT * 6) % 2 === 0) ? '#f6c032' : '#d35400';
+      ctx.fillRect(2, -35, 6, 3);
+      ctx.fillStyle = 'rgba(255, 240, 160, 0.25)';
+      ctx.beginPath(); ctx.moveTo(24, -15); ctx.lineTo(54, -22); ctx.lineTo(54, -4); ctx.closePath(); ctx.fill();
+      [-14, 14].forEach(wx => {
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(wx, -7, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(wx + Math.cos(wheelPhase) * 6, -7 + Math.sin(wheelPhase) * 6);
+        ctx.lineTo(wx - Math.cos(wheelPhase) * 6, -7 - Math.sin(wheelPhase) * 6);
+        ctx.stroke();
+      });
+    } else if (hullId === 'excavator') {
+      ctx.fillStyle = '#34495e'; ctx.fillRect(-88, -14, 46, 12);
+      ctx.fillStyle = t; ctx.fillRect(-82, -26, 26, 12);
+      ctx.strokeStyle = '#bdc3c7'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-48, -32); ctx.lineTo(-48, -6); ctx.stroke();
+      ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-22, -13, 44, 12, 5); ctx.fill();
+      for (let i = -16; i <= 16; i += 8) {
+        const tx = i + ((wheelPhase * 4) % 8) - 4;
+        ctx.fillStyle = '#7f8c8d'; ctx.fillRect(tx, -12, 3, 10);
+      }
+      ctx.fillStyle = p; ctx.fillRect(-16, -24, 34, 12);
+      ctx.fillStyle = s; ctx.fillRect(-14, -36, 20, 12);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(-4, -33, 8, 7);
+      ctx.fillStyle = '#111'; ctx.fillRect(10, -34, 3, 10);
+      ctx.strokeStyle = t; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(22, -10); ctx.lineTo(30, -18); ctx.lineTo(32, -2); ctx.stroke();
+    } else {
+      ctx.fillStyle = p; ctx.fillRect(-92, -30, 50, 28);
+      ctx.fillStyle = '#7f8c8d'; ctx.fillRect(-86, -40, 36, 10);
+      ctx.fillStyle = '#ffe17d'; ctx.fillRect(-82, -22, 12, 8); ctx.fillRect(-62, -22, 12, 8);
+      [-14, 14].forEach(tx => {
+        ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.roundRect(tx - 11, -12, 22, 11, 4); ctx.fill();
+      });
+      ctx.fillStyle = p; ctx.fillRect(-26, -26, 54, 15);
+      ctx.fillStyle = t; ctx.fillRect(-4, -39, 28, 13);
+      ctx.fillStyle = '#8be4ff'; ctx.fillRect(6, -36, 14, 7);
+      ctx.fillStyle = '#ffe17d'; ctx.fillRect(14, -43, 8, 4);
+      ctx.fillStyle = 'rgba(255, 240, 160, 0.28)';
+      ctx.beginPath(); ctx.moveTo(22, -41); ctx.lineTo(66, -46); ctx.lineTo(66, -12); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSonarMiniMap(w, h) {
+    const mw = Math.min(200, w - 280);
+    if (mw < 90) return;
+    const mh = 44;
+    const mx = (w - mw) / 2;
+    const my = h - mh - 24;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 18, 30, 0.86)';
+    ctx.strokeStyle = 'rgba(139, 228, 255, 0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    for (const hs of run.hotspots) {
+      const gx = mx + (hs / WORLD_WIDTH) * mw;
+      ctx.fillStyle = 'rgba(246, 192, 50, 0.75)';
+      ctx.fillRect(gx - 3, my + mh - 8, 6, 5);
+    }
+    for (const hz of run.hazards) {
+      const hx = mx + Math.max(0, Math.min(1, hz.x / WORLD_WIDTH)) * mw;
+      ctx.fillStyle = '#ff4757';
+      ctx.beginPath();
+      ctx.arc(hx, my + 20, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const bx = mx + (run.boatX / WORLD_WIDTH) * mw;
+    ctx.fillStyle = '#2ed573';
+    ctx.fillRect(bx - 4, my + 6, 8, 5);
+    if (run.rigState !== 'surface') {
+      const rx = mx + (run.rigX / WORLD_WIDTH) * mw;
+      ctx.strokeStyle = '#f6c032';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(bx, my + 11);
+      ctx.lineTo(rx, my + mh - 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function gameLoop(now) {
+    rafId = requestAnimationFrame(gameLoop);
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+    try {
+      update(dt);
+      render();
+    } catch (e) {}
+  }
+
+  function endRun() {
+    if (!run) return;
+    gameActive = false;
+    clearInputs();
+
+    const totalOz = run.bankedOz + run.bagOz * 0.5;
+    const sluiceMult = 1 + state.upgrades.sluice * 0.15;
+    const spotPrice = BASE_SPOT_PRICE * run.season.mult;
+    const goldValue = Math.round(totalOz * spotPrice * sluiceMult);
+
+    const c = state.contract;
+    let contractBonus = 0;
+    if (c.type === 'oz') c.progress = +(c.progress + totalOz).toFixed(2);
+    else c.progress += run.nuggetsFound;
+
+    if (c.progress >= c.target) {
+      contractBonus = c.bonus;
+      generateContract(false);
+    }
+
+    const totalPayout = goldValue + contractBonus;
+    state.bankroll += totalPayout;
+    state.careerOz = +(state.careerOz + totalOz).toFixed(2);
+    state.careerEarnings += totalPayout;
+    saveState();
+
+    const rank = getRank();
+    document.getElementById('assayRows').innerHTML = `
+      <div class="assay-row"><span>Gold Dredged:</span><strong>${totalOz.toFixed(2)} oz</strong></div>
+      <div class="assay-row"><span>${run.season.name} Spot (${run.season.mult.toFixed(2)}×):</span><strong>$${Math.round(spotPrice).toLocaleString()}/oz</strong></div>
+      <div class="assay-row"><span>Sluice Recovery Bonus:</span><strong>${Math.round(sluiceMult * 100)}%</strong></div>
+      ${run.monsterFound ? `<div class="assay-row" style="color:#ffe17d;"><span>👑 Monster Nugget:</span><strong>FOUND!</strong></div>` : ''}
+      ${contractBonus > 0 ? `<div class="assay-row" style="color:#2ed573;"><span>📜 Contract Bonus:</span><strong>+$${contractBonus.toLocaleString()}</strong></div>` : ''}
+      <div class="assay-row total"><span>Total Assay Payout:</span><span>+$${totalPayout.toLocaleString()}</span></div>
+      <div class="assay-row" style="font-size:0.76rem;color:#93b0cc;"><span>Career Rank:</span><span>Lvl ${rank.level} ${rank.title} (${state.careerOz.toFixed(2)} oz)</span></div>
+    `;
+    document.getElementById('assayModal').classList.add('open');
+  }
+
+  function returnToNome() {
+    gameActive = false;
+    paused = false;
+    clearInputs();
+    document.getElementById('gameScreen').style.display = 'none';
+    document.getElementById('assayModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('homeScreen').style.display = 'flex';
+    renderHome();
+  }
+
+  function bindSteerBtn(btn, dir) {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      AudioSys.init();
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      if (dir === 'left') {
+        input.left = true; input.right = false;
+        btn.classList.add('active');
+        document.getElementById('btnRight').classList.remove('active');
+      } else {
+        input.right = true; input.left = false;
+        btn.classList.add('active');
+        document.getElementById('btnLeft').classList.remove('active');
+      }
+    });
+    const release = () => {
+      if (dir === 'left') input.left = false;
+      else input.right = false;
+      btn.classList.remove('active');
+    };
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  bindSteerBtn(document.getElementById('btnLeft'), 'left');
+  bindSteerBtn(document.getElementById('btnRight'), 'right');
+
+  const btnAction = document.getElementById('btnAction');
+  btnAction.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    toggleAction();
+  });
+  btnAction.addEventListener('contextmenu', e => e.preventDefault());
+
+  gameCanvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    AudioSys.init();
+    const mid = window.innerWidth / 2;
+    input.pointerSteer = e.clientX < mid ? -1 : 1;
+  });
+  gameCanvas.addEventListener('pointerup', () => { input.pointerSteer = 0; });
+  gameCanvas.addEventListener('pointercancel', () => { input.pointerSteer = 0; });
+  gameCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  window.addEventListener('blur', clearInputs);
+  window.addEventListener('pointerup', clearInputs);
+  window.addEventListener('pointercancel', clearInputs);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInputs(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (!gameActive) return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') { input.left = true; input.right = false; }
+    else if (e.code === 'ArrowRight' || e.code === 'KeyD') { input.right = true; input.left = false; }
+    else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      toggleAction();
+    } else if (e.code === 'KeyP' || e.code === 'Escape') {
+      paused = !paused;
+      document.getElementById('pauseModal').classList.toggle('open', paused);
+    } else if (e.code === 'KeyM') {
+      toggleMute();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+  });
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    AudioSys.muted = state.muted;
+    document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔊';
+    saveState();
+  }
+
+  document.getElementById('launchRunBtn').addEventListener('click', startRun);
+  document.getElementById('finishRunBtn').addEventListener('click', endRun);
+  document.getElementById('muteBtn').addEventListener('click', toggleMute);
+  document.getElementById('pauseBtn').addEventListener('click', () => {
+    paused = true;
+    document.getElementById('pauseModal').classList.add('open');
+  });
+  document.getElementById('resumeBtn').addEventListener('click', () => {
+    paused = false;
+    document.getElementById('pauseModal').classList.remove('open');
+  });
+  document.getElementById('quitToNomeBtn').addEventListener('click', returnToNome);
+  document.getElementById('launchAgainBtn').addEventListener('click', startRun);
+  document.getElementById('returnNomeBtn').addEventListener('click', returnToNome);
+
+  loadState();
+  AudioSys.muted = state.muted;
+  document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔊';
+  renderHome();
+})();
+</script>
+</body>
+</html>
