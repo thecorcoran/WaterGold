@@ -1038,7 +1038,7 @@
   <div class="top-header">
     <div class="brand-block">
       <div>
-        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.4</span></div>
+        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.5</span></div>
         <div class="brand-sub" id="rankLabel">Lvl 1 Greenhorn • 0.00 oz</div>
       </div>
     </div>
@@ -1247,6 +1247,7 @@
   }
 
   const SAVE_KEY = 'nome_gold_dredger_v1_save';
+  const GCOL = 4; // gravel column width in world px
   const RUNS_PER_SEASON = 3;
   const TUTORIAL_DONE = 99;
   const LOG_MAX = 25;
@@ -1287,7 +1288,7 @@
 
   const UPGRADES = [
     { id: 'motor', name: 'Marine Diesel Motor', max: 5, baseCost: 900, desc: 'Boosts steaming speed and headwind resistance.' },
-    { id: 'pump', name: 'High-Pressure Suction Pump', max: 5, baseCost: 1100, desc: 'Faster vacuum/haul speed and deeper hose reach.' },
+    { id: 'pump', name: 'High-Pressure Suction Pump', max: 5, baseCost: 1100, desc: 'Sucks gravel faster, bigger clamshell bites, faster haul and longer hose.' },
     { id: 'sluice', name: 'Sluice Box Recovery Mat', max: 5, baseCost: 1200, desc: '+15% gold retention & assay value per level.' },
     { id: 'suit', name: 'Heated Drysuit & Nitrox Air', max: 5, baseCost: 1000, desc: 'Longer underwater dive time and larger paydirt bag.' },
     { id: 'pinger', name: 'Acoustic Hazard Pingers', max: 3, baseCost: 2200, desc: 'Automatically repels whales, walruses & ice floes with sonar pulses.' }
@@ -1475,110 +1476,430 @@
     c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); shapeFill(c, fill, stroke, 1.5);
   }
 
-  function drawHullShape(c, hullId, paint) {
-    const p = paint.primary, s = paint.secondary, t = paint.trim;
-    if (hullId === 'pontoon') {
-      rRect(c, 24, 34, 10, 18, 2); shapeFill(c, '#333', null);
-      rRect(c, 26, 48, 128, 12, 6); shapeFill(c, p, '#111', 2);
-      rRect(c, 38, 42, 104, 8, 3); shapeFill(c, s);
-      rRect(c, 65, 28, 44, 14, 2); shapeFill(c, t);
-      rRect(c, 75, 20, 22, 8, 0); shapeFill(c, '#555', '#111', 1.2);
-      poly(c, [118, 38, 144, 38, 148, 44, 118, 44]); shapeFill(c, '#95a5a6', '#111', 1.2);
-    } else if (hullId === 'barge') {
-      poly(c, [20, 44, 160, 44, 152, 60, 28, 60]); shapeFill(c, p, '#111', 2);
-      rRect(c, 32, 22, 38, 22, 2); shapeFill(c, s);
-      rRect(c, 40, 27, 18, 9, 0); shapeFill(c, '#8be4ff', '#111', 1);
-      rRect(c, 82, 30, 58, 14, 2); shapeFill(c, t);
-      dot(c, 146, 36, 7, '#f6c032', '#111');
-    } else if (hullId === 'excavator') {
-      poly(c, [16, 44, 164, 44, 156, 62, 24, 62]); shapeFill(c, p, '#111', 2);
-      rRect(c, 52, 24, 44, 20, 3); shapeFill(c, s);
-      rRect(c, 66, 28, 22, 10, 0); shapeFill(c, '#8be4ff', '#111', 1);
-      line(c, [96, 34, 128, 14, 148, 38], t, 6);
-      poly(c, [143, 38, 156, 42, 150, 52, 140, 46]); shapeFill(c, '#333');
-    } else {
-      poly(c, [10, 44, 170, 44, 160, 64, 20, 64]); shapeFill(c, p, '#111', 2);
-      rRect(c, 24, 26, 46, 18, 0); shapeFill(c, s);
-      rRect(c, 30, 12, 34, 14, 0); shapeFill(c, t);
-      rRect(c, 36, 15, 22, 7, 0); shapeFill(c, '#8be4ff', '#111', 1);
-      line(c, [47, 12, 47, 3], '#fff', 2);
-      dot(c, 47, 4, 3, '#ff4757', null);
-      rRect(c, 82, 18, 62, 26, 4); shapeFill(c, '#7f8c8d');
-      [92, 112, 132].forEach(x => line(c, [x, 19, x, 43], p, 3));
-      line(c, [154, 44, 154, 14], '#ecf0f1', 2.5);
-      dot(c, 154, 14, 4, '#ffe17d', null);
+  // Light-from-above shading over whatever path was last filled.
+  function gloss(c, y0, y1) {
+    const g = c.createLinearGradient(0, y0, 0, y1);
+    g.addColorStop(0, 'rgba(255,255,255,0.22)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.32)');
+    c.fillStyle = g; c.fill();
+  }
+  function fillGloss(c, fill, y0, y1, stroke = '#111', lw = 1.4) {
+    c.fillStyle = fill; c.fill();
+    gloss(c, y0, y1);
+    if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+  }
+  function glass(c, x, y, w, h, r = 1) {
+    rRect(c, x, y, w, h, r);
+    const g = c.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, '#d6f5ff'); g.addColorStop(0.5, '#8be4ff'); g.addColorStop(1, '#4aa3c7');
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x + 1.5, y + h - 1.5); c.lineTo(x + Math.min(w, h) * 0.6, y + 1.5); c.stroke();
+  }
+  function smoke(c, x, y, t, size = 1, color = '120, 120, 120') {
+    for (let i = 0; i < 4; i++) {
+      const k = ((t * 0.55 + i / 4) % 1);
+      c.fillStyle = `rgba(${color}, ${0.4 * (1 - k)})`;
+      c.beginPath();
+      c.arc(x - k * 10 * size, y - k * 20 * size, (2 + k * 5) * size, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  function outflow(c, x, y, t, len = 16) {
+    c.strokeStyle = 'rgba(190, 230, 250, 0.75)';
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 7, y + 2, x + 8, y + len); c.stroke();
+    c.strokeStyle = 'rgba(120, 100, 70, 0.8)';
+    c.lineWidth = 2;
+    c.setLineDash([2, 4]);
+    c.lineDashOffset = -t * 30;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 7, y + 2, x + 8, y + len); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(230, 248, 255, 0.6)';
+    c.beginPath(); c.ellipse(x + 8, y + len, 6 + Math.sin(t * 9) * 1.5, 2, 0, 0, Math.PI * 2); c.fill();
+  }
+  function riffles(c, x0, y0, x1, y1, depth, n) {
+    c.strokeStyle = 'rgba(0,0,0,0.38)'; c.lineWidth = 1;
+    for (let i = 1; i < n; i++) {
+      const f = i / n, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 1, y + depth); c.stroke();
     }
   }
 
-  // Winter rig, drawn with the ice surface at y=0 and the vehicle facing +x.
-  function drawWinterRigShape(c, hullId, paint, wheelPhase, t) {
+  // Hulls are drawn in a 180x72 design space; the waterline is y = 50.
+  function drawHullShape(c, hullId, paint, t = 0, active = false) {
     const p = paint.primary, s = paint.secondary, tr = paint.trim;
-    c.strokeStyle = '#95a5a6'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(-20, -6); c.lineTo(-42, -5); c.stroke();
-    c.strokeStyle = '#2c3e50'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(-88, -1); c.lineTo(-40, -1); c.lineTo(-36, -5); c.stroke();
+    c.lineJoin = 'round'; c.lineCap = 'round';
 
     if (hullId === 'pontoon') {
-      c.fillStyle = s; c.fillRect(-82, -10, 38, 8);
-      c.fillStyle = '#7f8c8d'; c.fillRect(-78, -18, 28, 8);
-      c.fillStyle = '#f6c032'; c.fillRect(-56, -16, 8, 6);
-      c.fillStyle = '#222'; c.beginPath(); c.roundRect(-18, -9, 24, 8, 3); c.fill();
-      c.strokeStyle = '#111'; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(10, -1); c.lineTo(28, -1); c.lineTo(32, -5); c.stroke();
-      c.fillStyle = p;
-      c.beginPath(); c.moveTo(-18, -9); c.lineTo(22, -9); c.lineTo(14, -20); c.lineTo(-10, -18); c.closePath(); c.fill();
-      c.strokeStyle = '#8be4ff'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(8, -19); c.lineTo(14, -27); c.stroke();
-      c.fillStyle = '#1e272e'; c.fillRect(-6, -27, 8, 11);
-      c.beginPath(); c.arc(-2, -31, 4.5, 0, Math.PI * 2); c.fill();
+      // outboard
+      rRect(c, 17, 40, 5, 22, 2); fillGloss(c, '#4d5656', 40, 62);
+      c.fillStyle = '#7f8c8d'; c.beginPath(); c.ellipse(19.5, 61, 5, 2, 0, 0, Math.PI * 2); c.fill();
+      rRect(c, 9, 25, 17, 16, 5); fillGloss(c, '#2d3436', 25, 41);
+      c.fillStyle = p; c.fillRect(10, 32, 15, 2.5);
+      line(c, [26, 34, 38, 39], '#222', 2);
+      // pontoon tubes
+      rRect(c, 22, 43, 140, 15, 7.5); fillGloss(c, p, 43, 58);
+      [52, 84, 116, 146].forEach(x => line(c, [x, 44, x, 57], 'rgba(0,0,0,0.25)', 1));
+      c.strokeStyle = '#e8e8e8'; c.lineWidth = 1;
+      for (let x = 32; x < 150; x += 18) { c.beginPath(); c.arc(x + 9, 46, 9, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke(); }
+      // aluminium frame
+      rRect(c, 30, 37, 114, 5, 1); fillGloss(c, '#c8d1d6', 37, 42, '#6c7a89', 1);
+      c.strokeStyle = '#8395a7'; c.lineWidth = 1;
+      for (let x = 34; x < 140; x += 14) { c.beginPath(); c.moveTo(x, 37); c.lineTo(x + 7, 42); c.moveTo(x + 7, 37); c.lineTo(x, 42); c.stroke(); }
+      // engine + pump
+      rRect(c, 54, 32, 36, 5, 1); fillGloss(c, '#7f8c8d', 32, 37);
+      rRect(c, 58, 18, 24, 15, 3); fillGloss(c, tr, 18, 33);
+      for (let i = 0; i < 4; i++) line(c, [61 + i * 4, 22, 61 + i * 4, 30], 'rgba(0,0,0,0.3)', 1);
+      rRect(c, 60, 11, 17, 7, 3); fillGloss(c, '#c0392b', 11, 18);
+      dot(c, 72, 10.5, 1.4, '#222', null);
+      dot(c, 84, 26, 3.4, '#2d3436', '#111');
+      rRect(c, 45, 21, 11, 5, 2); fillGloss(c, '#a4b0be', 21, 26, '#555', 1);
+      if (active) smoke(c, 46, 21, t, 0.6);
+      dot(c, 92, 31, 5.5, '#34495e', '#111');
+      // compressor hose reel
+      line(c, [104, 37, 110, 29, 116, 37], '#7f8c8d', 1.5);
+      dot(c, 110, 29, 7.5, '#2d3436', '#111');
+      c.strokeStyle = '#f1c40f'; c.lineWidth = 1.4;
+      [6, 4.5, 3].forEach(r => { c.beginPath(); c.arc(110, 29, r, 0, Math.PI * 2); c.stroke(); });
+      line(c, [92, 24, 122, 22], '#7f8c8d', 4);
+      // sluice box off the bow
+      poly(c, [126, 24, 164, 31, 164, 37, 126, 30]); fillGloss(c, s, 24, 37);
+      riffles(c, 126, 24, 164, 31, 5.5, 7);
+      rRect(c, 120, 17, 10, 14, 1); fillGloss(c, s, 17, 31);
+      if (active) outflow(c, 164, 34, t, 16);
+      // intake hose into the water
+      c.strokeStyle = '#151515'; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(96, 34); c.quadraticCurveTo(102, 46, 100, 56); c.stroke();
+      // diver-down flag
+      line(c, [146, 37, 146, 10], '#ddd', 1.2);
+      c.fillStyle = '#e74c3c'; c.fillRect(146, 10, 11, 8);
+      line(c, [146, 10, 157, 18], '#fff', 1.6);
     } else if (hullId === 'barge') {
-      c.fillStyle = s; c.fillRect(-86, -26, 44, 24);
-      c.fillStyle = '#ffe17d'; c.fillRect(-76, -20, 12, 9);
-      c.fillStyle = '#bdc3c7'; c.fillRect(-50, -34, 4, 8);
-      c.fillStyle = p; c.fillRect(-24, -20, 48, 12);
-      c.fillStyle = tr; c.fillRect(-6, -32, 22, 12);
-      c.fillStyle = '#8be4ff'; c.fillRect(2, -29, 12, 7);
-      c.fillStyle = (Math.floor(t * 6) % 2 === 0) ? '#f6c032' : '#d35400';
-      c.fillRect(2, -35, 6, 3);
-      c.fillStyle = 'rgba(255, 240, 160, 0.25)';
-      c.beginPath(); c.moveTo(24, -15); c.lineTo(54, -22); c.lineTo(54, -4); c.closePath(); c.fill();
-      [-14, 14].forEach(wx => {
-        c.fillStyle = '#111'; c.beginPath(); c.arc(wx, -7, 7.5, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#ecf0f1'; c.lineWidth = 1.5;
-        c.beginPath();
-        c.moveTo(wx + Math.cos(wheelPhase) * 6, -7 + Math.sin(wheelPhase) * 6);
-        c.lineTo(wx - Math.cos(wheelPhase) * 6, -7 - Math.sin(wheelPhase) * 6);
-        c.stroke();
-      });
+      poly(c, [16, 41, 166, 41, 156, 62, 26, 62]); fillGloss(c, p, 41, 62, '#111', 1.8);
+      poly(c, [18, 46, 164, 46, 162, 49.5, 20, 49.5]); c.fillStyle = tr; c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.3)';
+      for (let x = 24; x < 160; x += 8) c.fillRect(x, 43, 1.3, 1.3);
+      dot(c, 19, 44, 3.4, '#222', null); dot(c, 163, 44, 3.4, '#222', null);
+      // rail
+      c.strokeStyle = '#bdc3c7'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(76, 33); c.lineTo(146, 33);
+      for (let x = 76; x <= 146; x += 10) { c.moveTo(x, 33); c.lineTo(x, 41); }
+      c.stroke();
+      // deckhouse
+      rRect(c, 26, 16, 44, 25, 2); fillGloss(c, s, 16, 41);
+      rRect(c, 23, 12.5, 50, 4, 1); fillGloss(c, '#2c3e50', 12.5, 16.5);
+      glass(c, 30, 21, 9, 7); glass(c, 42, 21, 9, 7);
+      rRect(c, 56, 23, 10, 18, 1); fillGloss(c, '#2c3e50', 23, 41, '#111', 1);
+      dot(c, 61, 28, 2, '#8be4ff', '#111');
+      c.strokeStyle = '#e74c3c'; c.lineWidth = 2.4; c.beginPath(); c.arc(41, 34, 3.8, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.setLineDash([1.6, 4.4]); c.stroke(); c.setLineDash([]);
+      rRect(c, 33, 0, 6, 13, 1); fillGloss(c, '#2d3436', 0, 13);
+      c.fillStyle = tr; c.fillRect(33, 1.5, 6, 2);
+      smoke(c, 36, 0, t, active ? 0.9 : 0.6);
+      dot(c, 25, 11, 1.8, '#e74c3c', null); dot(c, 71, 11, 1.8, '#2ecc71', null);
+      // hose reel drum and pump
+      line(c, [80, 41, 88, 28, 96, 41], '#7f8c8d', 2);
+      dot(c, 88, 28, 10, '#2c3e50', '#111');
+      c.strokeStyle = '#f1c40f'; c.lineWidth = 1.6;
+      [8.5, 6.5, 4.5].forEach(r => { c.beginPath(); c.arc(88, 28, r, 0, Math.PI * 2); c.stroke(); });
+      rRect(c, 100, 27, 15, 14, 2); fillGloss(c, '#7f8c8d', 27, 41);
+      for (let i = 0; i < 3; i++) line(c, [103, 31 + i * 3, 112, 31 + i * 3], 'rgba(0,0,0,0.35)', 1);
+      // sluice
+      poly(c, [114, 18, 162, 28, 162, 35, 114, 25]); fillGloss(c, tr, 18, 35);
+      riffles(c, 114, 18, 162, 28, 6, 9);
+      rRect(c, 109, 11, 12, 15, 1); fillGloss(c, tr, 11, 26);
+      if (active) outflow(c, 162, 32, t, 18);
+      // bow davit
+      line(c, [150, 41, 158, 12, 168, 41], '#95a5a6', 2.4);
+      dot(c, 158, 13, 2.6, '#555', '#111');
+      line(c, [158, 15, 160, 50], '#cfd6db', 1);
     } else if (hullId === 'excavator') {
-      c.fillStyle = '#34495e'; c.fillRect(-88, -14, 46, 12);
-      c.fillStyle = tr; c.fillRect(-82, -26, 26, 12);
-      c.strokeStyle = '#bdc3c7'; c.lineWidth = 3;
-      c.beginPath(); c.moveTo(-48, -32); c.lineTo(-48, -6); c.stroke();
-      c.fillStyle = '#222'; c.beginPath(); c.roundRect(-22, -13, 44, 12, 5); c.fill();
-      for (let i = -16; i <= 16; i += 8) {
-        const tx = i + ((wheelPhase * 4) % 8) - 4;
-        c.fillStyle = '#7f8c8d'; c.fillRect(tx, -12, 3, 10);
-      }
-      c.fillStyle = p; c.fillRect(-16, -24, 34, 12);
-      c.fillStyle = s; c.fillRect(-14, -36, 20, 12);
-      c.fillStyle = '#8be4ff'; c.fillRect(-4, -33, 8, 7);
-      c.fillStyle = '#111'; c.fillRect(10, -34, 3, 10);
-      c.strokeStyle = tr; c.lineWidth = 4;
-      c.beginPath(); c.moveTo(22, -10); c.lineTo(30, -18); c.lineTo(32, -2); c.stroke();
-    } else {
-      c.fillStyle = p; c.fillRect(-92, -30, 50, 28);
-      c.fillStyle = '#7f8c8d'; c.fillRect(-86, -40, 36, 10);
-      c.fillStyle = '#ffe17d'; c.fillRect(-82, -22, 12, 8); c.fillRect(-62, -22, 12, 8);
-      [-14, 14].forEach(tx => {
-        c.fillStyle = '#1a1a1a'; c.beginPath(); c.roundRect(tx - 11, -12, 22, 11, 4); c.fill();
+      poly(c, [12, 41, 168, 41, 160, 62, 20, 62]); fillGloss(c, p, 41, 62, '#111', 1.8);
+      poly(c, [14, 46, 166, 46, 164, 49.5, 16, 49.5]); c.fillStyle = tr; c.fill();
+      // spuds
+      [[17, -10], [29, -2]].forEach(([x, y]) => {
+        rRect(c, x, y, 5, 68 - (y + 10) + 2, 1); fillGloss(c, '#95a5a6', y, 60, '#333', 1);
+        c.fillStyle = '#e74c3c'; c.fillRect(x, y + 2, 5, 3); c.fillRect(x, y + 8, 5, 3);
+        rRect(c, x - 2, 35, 9, 7, 1); fillGloss(c, '#555', 35, 42);
       });
-      c.fillStyle = p; c.fillRect(-26, -26, 54, 15);
-      c.fillStyle = tr; c.fillRect(-4, -39, 28, 13);
-      c.fillStyle = '#8be4ff'; c.fillRect(6, -36, 14, 7);
-      c.fillStyle = '#ffe17d'; c.fillRect(14, -43, 8, 4);
-      c.fillStyle = 'rgba(255, 240, 160, 0.28)';
-      c.beginPath(); c.moveTo(22, -41); c.lineTo(66, -46); c.lineTo(66, -12); c.closePath(); c.fill();
+      // tracks
+      rRect(c, 50, 32, 52, 10, 5); fillGloss(c, '#1e272e', 32, 42);
+      for (let x = 55; x <= 97; x += 7) dot(c, x, 37, 2.4, '#636e72', null);
+      // upper structure
+      rRect(c, 58, 29, 36, 4, 1); c.fillStyle = '#333'; c.fill();
+      const sway = active ? Math.sin(t * 1.6) * 0.06 : 0;
+      c.save();
+      c.translate(76, 26); c.rotate(sway); c.translate(-76, -26);
+      rRect(c, 46, 16, 12, 13, 2); fillGloss(c, '#2d3436', 16, 29);
+      c.save(); rRect(c, 46, 16, 12, 13, 2); c.clip();
+      c.strokeStyle = '#f1c40f'; c.lineWidth = 2;
+      for (let x = 40; x < 62; x += 5) { c.beginPath(); c.moveTo(x, 30); c.lineTo(x + 12, 14); c.stroke(); }
+      c.restore();
+      rRect(c, 54, 14, 44, 15, 3); fillGloss(c, s, 14, 29);
+      for (let i = 0; i < 4; i++) line(c, [60 + i * 3, 18, 60 + i * 3, 25], 'rgba(0,0,0,0.35)', 1);
+      rRect(c, 63, 5, 3, 10, 1); fillGloss(c, '#2d3436', 5, 15);
+      smoke(c, 64.5, 5, t, active ? 0.9 : 0.5);
+      rRect(c, 80, 0, 18, 16, 2); fillGloss(c, '#34495e', 0, 16);
+      glass(c, 83, 2.5, 12, 10);
+      // boom, stick, bucket
+      const dig = active ? Math.sin(t * 1.6) * 4 : 0;
+      line(c, [94, 20, 126, -2 + dig * 0.3], '#222', 9);
+      line(c, [94, 20, 126, -2 + dig * 0.3], tr, 7);
+      line(c, [126, -2 + dig * 0.3, 147, 28 + dig], '#222', 7);
+      line(c, [126, -2 + dig * 0.3, 147, 28 + dig], tr, 5);
+      line(c, [90, 24, 114, 6], '#bdc3c7', 2);
+      line(c, [122, 1, 138, 16], '#bdc3c7', 2);
+      poly(c, [141, 25 + dig, 155, 25 + dig, 157, 35 + dig, 147, 40 + dig, 141, 33 + dig]); fillGloss(c, '#2d3436', 25, 40);
+      c.fillStyle = '#bdc3c7';
+      for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(148 + i * 3, 39 + dig - i * 1.4); c.lineTo(150 + i * 3, 43 + dig - i * 1.4); c.lineTo(151 + i * 3, 38 + dig - i * 1.4); c.fill(); }
+      c.restore();
+      // hopper + chute
+      poly(c, [104, 24, 120, 24, 117, 34, 107, 34]); fillGloss(c, '#7f8c8d', 24, 34);
+      poly(c, [107, 34, 160, 37, 160, 41, 107, 38]); fillGloss(c, '#95a5a6', 34, 41);
+      riffles(c, 107, 34, 160, 37, 4, 8);
+      if (active) outflow(c, 160, 39, t, 11);
+    } else {
+      // Offshore mega-dredge
+      // suction ladder (behind hull, angled into the water)
+      line(c, [148, 40, 178, 76], '#1e272e', 7);
+      line(c, [148, 40, 178, 76], '#34495e', 4.5);
+      dot(c, 178, 76, 5, '#7f8c8d', '#111');
+      poly(c, [6, 41, 174, 41, 164, 64, 16, 64]); fillGloss(c, p, 41, 64, '#111', 2);
+      poly(c, [8, 46, 172, 46, 170, 49.5, 10, 49.5]); c.fillStyle = tr; c.fill();
+      for (let x = 26; x <= 150; x += 14) dot(c, x, 55, 1.8, '#dff9fb', '#111');
+      // deck house + wheelhouse
+      rRect(c, 18, 22, 58, 19, 2); fillGloss(c, s, 22, 41);
+      for (let x = 22; x <= 70; x += 8) glass(c, x, 27, 5, 5, 0.6);
+      rRect(c, 26, 6, 42, 16, 2); fillGloss(c, tr, 6, 22);
+      glass(c, 29, 9, 36, 6, 1);
+      for (let x = 38; x < 65; x += 9) line(c, [x, 9, x, 15], '#111', 1);
+      rRect(c, 24, 3, 46, 3.5, 1); fillGloss(c, '#2c3e50', 3, 6.5);
+      // mast + radar
+      line(c, [46, 3, 46, -9], '#ecf0f1', 2);
+      const rw = Math.abs(Math.cos(t * 3)) * 15 + 2;
+      rRect(c, 46 - rw / 2, -11.5, rw, 2.5, 1); c.fillStyle = '#ecf0f1'; c.fill();
+      dot(c, 46, -13, 1.6, '#ff4757', null);
+      rRect(c, 50, -2, 5, 3, 0.5); c.fillStyle = '#ffe17d'; c.fill();
+      // stack
+      rRect(c, 62, -5, 6, 12, 1); fillGloss(c, '#2d3436', -5, 7);
+      c.fillStyle = tr; c.fillRect(62, -3, 6, 2);
+      smoke(c, 65, -5, t, active ? 1.1 : 0.7);
+      // lifeboat
+      rRect(c, 70, 13, 15, 6, 3); fillGloss(c, '#e67e22', 13, 19, '#111', 1);
+      line(c, [72, 13, 72, 9, 83, 9, 83, 13], '#bdc3c7', 1);
+      // trommel
+      line(c, [84, 41, 89, 24], '#555', 2.5); line(c, [131, 41, 127, 24], '#555', 2.5);
+      poly(c, [77, 4, 95, 4, 91, 14, 81, 14]); fillGloss(c, '#95a5a6', 4, 14);
+      rRect(c, 84, 13, 50, 16, 8); fillGloss(c, '#7f8c8d', 13, 29);
+      c.save(); rRect(c, 84, 13, 50, 16, 8); c.clip();
+      c.strokeStyle = 'rgba(40, 50, 60, 0.6)'; c.lineWidth = 2.5;
+      for (let i = 0; i < 6; i++) {
+        const bx = 84 + ((i * 10 + t * 22) % 60) - 5;
+        c.beginPath(); c.moveTo(bx, 13); c.lineTo(bx + 3, 29); c.stroke();
+      }
+      c.restore();
+      if (active) {
+        c.fillStyle = 'rgba(200, 240, 255, 0.8)';
+        for (let i = 0; i < 6; i++) {
+          const k = (t * 1.8 + i / 6) % 1;
+          c.fillRect(88 + i * 7, 11 - Math.sin(k * Math.PI) * 4, 1.4, 1.4);
+        }
+      }
+      // stacker conveyor + tailings
+      line(c, [132, 25, 172, 4], '#3d3d3d', 4.5);
+      c.strokeStyle = '#999'; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.lineDashOffset = -t * 20;
+      c.beginPath(); c.moveTo(132, 23); c.lineTo(172, 2); c.stroke(); c.setLineDash([]);
+      line(c, [150, 41, 156, 15, 162, 41], '#95a5a6', 2);
+      if (active) {
+        c.fillStyle = 'rgba(120, 100, 70, 0.9)';
+        for (let i = 0; i < 6; i++) {
+          const k = (t * 1.4 + i / 6) % 1;
+          c.fillRect(172 + k * 4, 4 + k * 44, 2, 2);
+        }
+      }
+      // floodlights
+      c.fillStyle = 'rgba(255, 240, 160, 0.18)';
+      c.beginPath(); c.moveTo(52, -1); c.lineTo(110, 30); c.lineTo(92, 36); c.closePath(); c.fill();
+    }
+  }
+
+  // Winter rig: ice surface at y = 0, vehicle facing +x, towing a sled behind (negative x).
+  function drawWinterRigShape(c, hullId, paint, wheelPhase, t, active = false) {
+    const p = paint.primary, s = paint.secondary, tr = paint.trim;
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    const runners = (x0, x1) => {
+      line(c, [x0, -1, x1, -1], '#1e1e1e', 2);
+      c.strokeStyle = '#1e1e1e'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x1, -1); c.quadraticCurveTo(x1 + 5, -1, x1 + 6, -6); c.stroke();
+    };
+    const wheel = (x, y, r) => {
+      dot(c, x, y, r, '#151515', null);
+      dot(c, x, y, r * 0.55, '#a4b0be', '#333');
+      c.strokeStyle = '#555'; c.lineWidth = 1.2;
+      for (let k = 0; k < 3; k++) {
+        const a = wheelPhase + k * 2.094;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5); c.stroke();
+      }
+    };
+    const track = (x, y, w, h, wheels) => {
+      rRect(c, x, y, w, h, h / 2); fillGloss(c, '#1e272e', y, y + h);
+      c.fillStyle = '#4b5563';
+      const pitch = 5;
+      const off = (wheelPhase * 4) % pitch;
+      for (let gx = x + h / 2 - pitch + off; gx < x + w - h / 2; gx += pitch) {
+        if (gx < x + h / 2 - 1) continue;
+        c.fillRect(gx, y - 1, 2.4, 2); c.fillRect(gx, y + h - 1, 2.4, 2);
+      }
+      wheels.forEach(([wx, r]) => wheel(wx, y + h / 2, r));
+    };
+    const beam = (x, y, len) => {
+      const g = c.createLinearGradient(x, y, x + len, y);
+      g.addColorStop(0, 'rgba(255, 245, 190, 0.38)'); g.addColorStop(1, 'rgba(255, 245, 190, 0)');
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(x, y - 1.5); c.lineTo(x + len, y - 9); c.lineTo(x + len, y + 7); c.closePath(); c.fill();
+    };
+
+    if (hullId === 'pontoon') {
+      // sluice sled
+      runners(-92, -44);
+      rRect(c, -90, -10, 44, 9, 3); fillGloss(c, s, -10, -1);
+      poly(c, [-86, -24, -58, -17, -58, -12, -86, -19]); fillGloss(c, tr, -24, -12);
+      riffles(c, -86, -24, -58, -17, 4.5, 7);
+      rRect(c, -56, -21, 10, 11, 2); fillGloss(c, '#c0392b', -21, -10);
+      dot(c, -51, -15, 2.4, '#2d3436', null);
+      c.strokeStyle = '#f1c40f'; c.lineWidth = 1.4;
+      [5, 3.5].forEach(r => { c.beginPath(); c.arc(-74, -13, r, 0, Math.PI * 2); c.stroke(); });
+      if (active) smoke(c, -52, -21, t, 0.5);
+      line(c, [-44, -5, -22, -6], '#95a5a6', 2);
+      // snowmobile
+      track(-24, -10, 30, 9, [[-19, 2.4], [-9, 2.4], [1, 2.4]]);
+      c.strokeStyle = '#222'; c.lineWidth = 2.6;
+      c.beginPath(); c.moveTo(12, -1); c.lineTo(32, -1); c.quadraticCurveTo(38, -1, 38, -6); c.stroke();
+      line(c, [20, -1, 17, -10], '#555', 2);
+      beam(32, -15, 30);
+      poly(c, [-10, -10, 22, -10, 31, -14, 25, -22, 6, -24, -2, -18]); fillGloss(c, p, -24, -10);
+      poly(c, [2, -14, 24, -14, 28, -17, 6, -17]); c.fillStyle = tr; c.fill();
+      dot(c, 29, -15, 1.8, '#ffe17d', null);
+      poly(c, [19, -22, 25, -31, 28, -30, 24, -22]);
+      c.fillStyle = 'rgba(160, 225, 250, 0.7)'; c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+      rRect(c, -20, -15, 22, 5, 2); c.fillStyle = '#111'; c.fill();
+      // rider
+      line(c, [-8, -17, 4, -12], '#2d3436', 5);
+      rRect(c, -14, -35, 13, 19, 4); fillGloss(c, s, -35, -16);
+      c.fillStyle = '#ecf0f1'; c.fillRect(-14, -26, 13, 2);
+      line(c, [-4, -30, 14, -23], s, 4);
+      dot(c, 15, -23, 2, '#111', null);
+      dot(c, -7, -39, 6, tr, '#111');
+      glass(c, -4, -42, 7, 4, 1.5);
+      if (active || wheelPhase) smoke(c, -24, -6, t, 0.4, '210, 220, 230');
+    } else if (hullId === 'barge') {
+      // heated dive shack on skis
+      runners(-94, -44);
+      rRect(c, -92, -34, 46, 31, 2); fillGloss(c, '#8d5a3b', -34, -3);
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1;
+      for (let y = -28; y < -4; y += 6) { c.beginPath(); c.moveTo(-92, y); c.lineTo(-46, y); c.stroke(); }
+      poly(c, [-96, -34, -42, -34, -48, -41, -90, -41]); fillGloss(c, '#5d4037', -41, -34);
+      rRect(c, -91, -43.5, 44, 3.5, 1.7); c.fillStyle = '#f4fbff'; c.fill();
+      rRect(c, -80, -27, 11, 9, 1); c.fillStyle = '#ffe17d'; c.fill(); c.strokeStyle = '#3e2723'; c.lineWidth = 1.5; c.stroke();
+      line(c, [-74.5, -27, -74.5, -18], '#3e2723', 1);
+      rRect(c, -62, -29, 10, 25, 1); fillGloss(c, '#6d4c41', -29, -4, '#3e2723', 1);
+      dot(c, -54, -16, 1, '#f1c40f', null);
+      rRect(c, -85, -54, 4, 12, 1); fillGloss(c, '#2d3436', -54, -42);
+      smoke(c, -83, -54, t, 0.8, '220, 225, 230');
+      rRect(c, -45, -15, 5, 11, 2.5); fillGloss(c, '#ecf0f1', -15, -4, '#555', 1);
+      line(c, [-42, -8, -28, -8], '#95a5a6', 2);
+      // pickup truck
+      rRect(c, -28, -21, 24, 11, 1); fillGloss(c, p, -21, -10);
+      line(c, [-28, -21, -4, -21], '#bdc3c7', 1.2);
+      rRect(c, -6, -33, 22, 23, 3); fillGloss(c, p, -33, -10);
+      glass(c, -3, -30, 8, 8, 1);
+      poly(c, [8, -30, 15, -30, 21, -21, 8, -21]);
+      c.fillStyle = '#8be4ff'; c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+      rRect(c, 14, -22, 21, 12, 2); fillGloss(c, p, -22, -10);
+      rRect(c, 33, -20, 3, 8, 1); c.fillStyle = '#bdc3c7'; c.fill();
+      rRect(c, 33, -11, 5, 3, 1); c.fillStyle = '#d0d3d4'; c.fill();
+      beam(36, -17, 34);
+      dot(c, 35, -17, 1.8, '#ffe17d', null);
+      line(c, [5, -27, 5, -12], 'rgba(0,0,0,0.3)', 1);
+      line(c, [7, -19, 10, -19], '#ddd', 1.2);
+      rRect(c, -3, -36.5, 18, 3, 1); c.fillStyle = '#333'; c.fill();
+      const blink = Math.floor(t * 4) % 2 === 0;
+      [0, 5, 10].forEach((x, i) => dot(c, x + 1, -35, 1.2, (blink ? i % 2 === 0 : i % 2 === 1) ? '#f39c12' : '#7a4a00', null));
+      c.fillStyle = 'rgba(0,0,0,0.45)';
+      c.beginPath(); c.arc(-16, -9, 9, Math.PI, 0); c.arc(22, -9, 9, Math.PI, 0); c.fill();
+      wheel(-16, -7.5, 7.5); wheel(22, -7.5, 7.5);
+      smoke(c, -29, -9, t, 0.45, '200, 205, 210');
+    } else if (hullId === 'excavator') {
+      // power-auger sled
+      runners(-96, -44);
+      rRect(c, -94, -8, 50, 6, 1); fillGloss(c, '#555', -8, -2);
+      rRect(c, -92, -22, 17, 14, 2); fillGloss(c, '#f39c12', -22, -8);
+      for (let i = 0; i < 3; i++) line(c, [-89, -18 + i * 3, -80, -18 + i * 3], 'rgba(0,0,0,0.4)', 1);
+      if (active) smoke(c, -86, -22, t, 0.5);
+      line(c, [-68, -8, -64, -46, -54, -46, -50, -8], '#95a5a6', 2.2);
+      rRect(c, -65, -42, 12, 9, 2); fillGloss(c, '#c0392b', -42, -33);
+      // auger shaft + spinning flights, down through the ice
+      line(c, [-59, -33, -59, 10], '#7f8c8d', 2.5);
+      c.strokeStyle = '#bdc3c7'; c.lineWidth = 1.6;
+      const spin = active ? t * 14 : 0;
+      for (let y = -30; y < 10; y += 4) {
+        const k = Math.sin(spin + y * 0.6) * 4;
+        c.beginPath(); c.moveTo(-59 - k, y); c.lineTo(-59 + k, y + 3); c.stroke();
+      }
+      if (active) {
+        c.fillStyle = 'rgba(235, 248, 255, 0.9)';
+        for (let i = 0; i < 5; i++) { const k = (t * 2 + i / 5) % 1; c.fillRect(-59 + (i - 2) * 4 * k * 2, -2 - Math.sin(k * Math.PI) * 6, 1.6, 1.6); }
+      }
+      line(c, [-44, -6, -26, -6], '#95a5a6', 2);
+      // crawler tractor
+      track(-24, -13, 50, 12, [[-17, 5], [-7, 2.6], [3, 2.6], [12, 2.6], [19, 5]]);
+      line(c, [-24, -10, -31, -2], '#555', 2.2);
+      rRect(c, 0, -28, 27, 15, 2); fillGloss(c, p, -28, -13);
+      for (let i = 0; i < 4; i++) line(c, [4 + i * 4, -25, 4 + i * 4, -17], 'rgba(0,0,0,0.35)', 1);
+      rRect(c, 15, -41, 3.5, 13, 1); fillGloss(c, '#2d3436', -41, -28);
+      smoke(c, 16.7, -41, t, 0.8);
+      rRect(c, -21, -48, 24, 4, 1); fillGloss(c, s, -48, -44);
+      c.fillStyle = 'rgba(160, 225, 250, 0.55)'; c.fillRect(-18, -44, 18, 30);
+      c.strokeStyle = '#2d3436'; c.lineWidth = 2.5; c.strokeRect(-18, -44, 18, 30);
+      dot(c, -10, -34, 3.2, '#2d3436', null);
+      dot(c, -18, -49, 1.5, '#ffe17d', null); dot(c, 0, -49, 1.5, '#ffe17d', null);
+      line(c, [26, -11, 32, -9], '#555', 2.5);
+      poly(c, [30, -23, 37, -25, 39, -2, 30, -2]); fillGloss(c, tr, -25, -2);
+    } else {
+      // mobile wash-plant sled
+      runners(-100, -40);
+      rRect(c, -98, -39, 56, 35, 3); fillGloss(c, s, -39, -4);
+      c.fillStyle = tr; c.fillRect(-98, -14, 56, 3);
+      for (let x = -88; x < -44; x += 10) line(c, [x, -38, x, -15], 'rgba(0,0,0,0.25)', 1);
+      for (let x = -94; x < -50; x += 11) { rRect(c, x, -33, 6, 5, 1); c.fillStyle = '#ffe17d'; c.fill(); }
+      rRect(c, -90, -54, 5, 16, 1); fillGloss(c, '#2d3436', -54, -38);
+      smoke(c, -87.5, -54, t, 1, '230, 235, 240');
+      line(c, [-98, -18, -104, -6], '#3d3d3d', 3);
+      if (active) {
+        c.fillStyle = 'rgba(120, 100, 70, 0.9)';
+        for (let i = 0; i < 4; i++) { const k = (t * 1.5 + i / 4) % 1; c.fillRect(-104 - k * 1.5, -6 + k * 6, 1.8, 1.8); }
+      }
+      c.fillStyle = '#6d5c48'; c.beginPath(); c.ellipse(-104, 0, 5, 2.2, 0, Math.PI, 0); c.fill();
+      line(c, [-42, -7, -30, -7], '#95a5a6', 2.2);
+      // snowcat
+      track(-28, -14, 64, 13, [[-21, 5.5], [-10, 3], [1, 3], [12, 3], [23, 3], [30, 5.5]]);
+      rRect(c, -22, -35, 52, 22, 4); fillGloss(c, p, -35, -13);
+      c.fillStyle = tr; c.fillRect(-22, -20, 52, 2.5);
+      glass(c, -17, -32, 10, 9, 1); glass(c, -4, -32, 10, 9, 1);
+      poly(c, [14, -33, 25, -33, 31, -20, 14, -20]);
+      c.fillStyle = '#8be4ff'; c.fill(); c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+      rRect(c, -20, -40, 40, 4, 1); c.fillStyle = '#333'; c.fill();
+      const blink = Math.floor(t * 3) % 2 === 0;
+      for (let i = 0; i < 5; i++) dot(c, -16 + i * 8, -42, 1.4, (i % 2 === (blink ? 0 : 1)) ? '#f39c12' : '#ffe17d', null);
+      line(c, [-18, -40, -22, -52], '#bdc3c7', 1);
+      rRect(c, -16, -45, 3, 6, 1); fillGloss(c, '#2d3436', -45, -39);
+      smoke(c, -14.5, -45, t, 0.8);
+      beam(36, -18, 32);
+      dot(c, 33, -18, 2, '#ffe17d', null);
+      poly(c, [35, -24, 41, -26, 43, -1, 35, -1]); fillGloss(c, tr, -26, -1);
     }
   }
 
@@ -1592,7 +1913,8 @@
       c.translate(0, -14);
       c.rotate(-Math.PI / 2 + (hauling ? 0 : 0.18));
     } else {
-      c.translate(-6, -9);
+      // nozzle tip sits at (x, y + ~8): the body lies behind and above it
+      c.translate(-28.4, -16.2);
       c.rotate(0.12);
     }
     const suit = '#1d2a36', suitHi = '#2f4557', accent = ice ? '#e74c3c' : '#f39c12';
@@ -1860,9 +2182,11 @@
         c.fillStyle = '#d6f0ff'; c.fillRect(0, 54, 180, 10);
         c.fillStyle = '#9ac7e0'; c.fillRect(0, 64, 180, 8);
         c.translate(104, 55);
-        drawWinterRigShape(c, hullId, paint, 0.6, 0);
+        drawWinterRigShape(c, hullId, paint, 0.6, 0.35, false);
       } else {
-        drawHullShape(c, hullId, paint);
+        c.translate(9, 13);
+        c.scale(0.9, 0.9);
+        drawHullShape(c, hullId, paint, 0.35, false);
       }
       previewCache.set(key, cv.toDataURL('image/png'));
     }
@@ -2440,14 +2764,14 @@
     if (t.step === 0) {
       if (rig !== 'surface') { setTutorialStep(1); return; }
       coach.show('Tip 1 of 4', ice
-        ? '<b>Find the gold.</b> It glows on the seabed and shows as yellow marks on the SONAR strip. Drive with ◀ ▶, then press <b>CUT ICE / DIVE</b> to drill a hole behind your rig.'
-        : '<b>Find the gold.</b> It glows on the seabed and shows as yellow marks on the SONAR strip. Steer with ◀ ▶, then press <b>' + (run.method === 'clamshell' ? 'DROP BUCKET' : 'DIVE') + '</b>.', Infinity, 't0');
+        ? '<b>Find a paystreak.</b> Gold lies in thick gravel beds — darker gravel with gold flecks, and yellow marks on the SONAR strip. Drive over one with ◀ ▶, then press <b>CUT ICE / DIVE</b>.'
+        : '<b>Find a paystreak.</b> Gold lies in thick gravel beds — darker gravel with gold flecks, and yellow marks on the SONAR strip. Steer over one with ◀ ▶, then press <b>' + (run.method === 'clamshell' ? 'DROP BUCKET' : 'DIVE') + '</b>.', Infinity, 't0');
     } else if (t.step === 1) {
       if (rig === 'hauling') { setTutorialStep(2); return; }
       if (rig === 'surface') { setTutorialStep(0); return; }
       coach.show('Tip 2 of 4', run.method === 'clamshell'
-        ? '<b>The bucket takes one big bite</b> wherever it lands, then hauls itself back up.'
-        : '<b>Vacuum the bed.</b> Steer ◀ ▶ to sweep the diver over gold. Watch ' + (ice ? '🔥 heat' : '🫧 air') + ' and the 🎒 bag — press <b>HAUL UP</b> before either runs out.', Infinity, 't1');
+        ? '<b>Each bite digs out gravel and rocks.</b> Gold that ends up exposed comes up with the bucket. Drop again in the same spot to dig down toward bedrock, where the nuggets lie.'
+        : '<b>Dig for it.</b> The gold is buried. Hold still to suck gravel away — gold glints as you get close and is grabbed once exposed. Nuggets sit on bedrock. 🪨 Rocks block the nozzle: swim into them to roll them aside. Watch ' + (ice ? '🔥 heat' : '🫧 air') + ' and the 🎒 bag.', Infinity, 't1');
     } else if (t.step === 2) {
       if (rig === 'surface') { setTutorialStep(3); return; }
       coach.show('Tip 3 of 4', '<b>Hauling up.</b> Gold in the bag is banked in the sluice once it reaches the surface. If a hazard hits the line first, some spills. Every 3 runs the season turns.', Infinity, 't2');
@@ -2509,20 +2833,47 @@
       kelps.push({ x: 80 + Math.random() * (WORLD_WIDTH - 160), h: 36 + Math.random() * 48, phase: Math.random() * 6.28 });
     }
 
-    const goldNodes = [];
+    // Paystreaks: thick gravel beds over bedrock, with gold buried at different depths.
     const hotspots = [420, 960, 1480, 2020, 2460].map(x => x + (Math.random() - 0.5) * 180);
-    for (let i = 0; i < 65; i++) {
-      const hs = hotspots[i % hotspots.length];
-      const gx = Math.max(80, Math.min(WORLD_WIDTH - 80, hs + (Math.random() - 0.5) * 260));
-      const roll = Math.random();
-      let type = 'flour', oz = 0.04, r = 5;
-      if (roll > 0.82) { type = 'nugget'; oz = 0.18 * claim.richness; r = 10; }
-      else if (roll > 0.45) { type = 'flake'; oz = 0.09 * claim.richness; r = 7; }
-      else { oz = 0.045 * claim.richness; }
-      goldNodes.push({ x: gx, type, oz, r, collected: false, sparkle: Math.random() * 6.28 });
+    const gravel = new Float32Array(Math.ceil(WORLD_WIDTH / GCOL) + 2);
+    const ph1 = Math.random() * 6.28, ph2 = Math.random() * 6.28;
+    for (let i = 0; i < gravel.length; i++) {
+      const x = i * GCOL;
+      let g = 10 + Math.sin(x * 0.021 + ph1) * 3.5 + Math.sin(x * 0.073 + ph2) * 2;
+      for (const hs of hotspots) {
+        const d = Math.abs(x - hs);
+        if (d < 190) g = Math.max(g, 28 + 18 * (1 - d / 190) + Math.sin(x * 0.11 + ph2) * 4);
+      }
+      gravel[i] = Math.max(3, g);
     }
-    const monsterX = hotspots[Math.floor(Math.random() * hotspots.length)];
-    goldNodes.push({ x: monsterX, type: 'monster', oz: 0.65 * claim.richness, r: 15, collected: false, sparkle: 0 });
+    const gravelAtGen = (x) => gravel[Math.max(0, Math.min(gravel.length - 1, Math.round(x / GCOL)))];
+
+    const goldNodes = [];
+    for (let i = 0; i < 70; i++) {
+      const hs = hotspots[i % hotspots.length];
+      const gx = Math.max(80, Math.min(WORLD_WIDTH - 80, hs + (Math.random() - 0.5) * 300));
+      const roll = Math.random();
+      const g = gravelAtGen(gx);
+      let type = 'flour', oz = 0.055 * claim.richness, r = 4, depth;
+      // Heavier gold settles deeper: nuggets lie on bedrock, flour floats higher in the gravel.
+      if (roll > 0.82) { type = 'nugget'; oz = 0.23 * claim.richness; r = 7; depth = Math.random() * 2; }
+      else if (roll > 0.45) { type = 'flake'; oz = 0.11 * claim.richness; r = 5; depth = g * (0.1 + Math.random() * 0.3); }
+      else { depth = g * (0.35 + Math.random() * 0.45); }
+      goldNodes.push({ x: gx, type, oz, r, depth, collected: false, sparkle: Math.random() * 6.28 });
+    }
+    const monsterX = hotspots[Math.floor(Math.random() * hotspots.length)] + (Math.random() - 0.5) * 60;
+    goldNodes.push({ x: monsterX, type: 'monster', oz: 0.8 * claim.richness, r: 11, depth: 0, collected: false, sparkle: 0 });
+
+    // Cobbles: loose rocks on the gravel, often sitting right over the best gold.
+    const cobbles = [];
+    const addCobble = (x) => cobbles.push({
+      x, r: 6 + Math.random() * 5, rot: Math.random() * 6.28,
+      shade: ['#7f8c8d', '#6c7a89', '#8e8579', '#5d6d7e'][Math.floor(Math.random() * 4)],
+      pts: Array.from({ length: 7 }, () => 0.8 + Math.random() * 0.3)
+    });
+    for (const gn of goldNodes) if ((gn.type === 'nugget' || gn.type === 'monster') && Math.random() < 0.6) addCobble(gn.x + (Math.random() - 0.5) * 6);
+    for (const hs of hotspots) for (let k = 0; k < 6; k++) addCobble(hs + (Math.random() - 0.5) * 320);
+    for (let k = 0; k < 14; k++) addCobble(100 + Math.random() * (WORLD_WIDTH - 200));
 
     const maxAir = 22 + state.upgrades.suit * 7;
     const bagCap = 1.1 + state.upgrades.suit * 0.55 + hull.capBonus * 0.35;
@@ -2538,7 +2889,8 @@
       iceHoles: [],
       wind: (Math.random() - 0.5) * 18,
       waveT: 0,
-      seabed, boulders, kelps, goldNodes, hotspots,
+      seabed, boulders, kelps, goldNodes, hotspots, gravel, cobbles,
+      rockHintT: 0, pushSoundT: 0, digSoundT: 0, lastBite: 0,
       rigState: 'surface',
       rigX: 1400,
       rigY: 0,
@@ -2617,6 +2969,53 @@
     const frac = (worldX % 20) / 20;
     const h1 = run.seabed[idx], h2 = run.seabed[idx + 1];
     return L.base + (h1 + (h2 - h1) * frac) * L.hillScale;
+  }
+
+  function gravelAt(worldX) {
+    const g = run.gravel;
+    const f = worldX / GCOL;
+    const i = Math.max(0, Math.min(g.length - 2, Math.floor(f)));
+    const t = Math.max(0, Math.min(1, f - i));
+    return g[i] + (g[i + 1] - g[i]) * t;
+  }
+  // The visible bottom: bedrock minus whatever gravel is still on top of it.
+  function getBottomY(worldX, screenH) {
+    return getSeabedY(worldX, screenH) - gravelAt(worldX);
+  }
+
+  // Suck gravel out around x. Returns how much was removed.
+  function digGravel(x, radius, depth) {
+    const g = run.gravel;
+    let removed = 0;
+    const i0 = Math.max(0, Math.floor((x - radius) / GCOL)), i1 = Math.min(g.length - 1, Math.ceil((x + radius) / GCOL));
+    for (let i = i0; i <= i1; i++) {
+      const d = Math.abs(i * GCOL - x) / radius;
+      if (d >= 1) continue;
+      const take = Math.min(g[i], depth * (1 - d * d));
+      g[i] -= take;
+      removed += take;
+    }
+    return removed;
+  }
+
+  // Loose gravel slumps back into holes (angle of repose), so a hole is a cone you have to work.
+  function slumpGravel(x, span) {
+    const g = run.gravel;
+    const maxStep = 3.2;
+    const i0 = Math.max(0, Math.floor((x - span) / GCOL)), i1 = Math.min(g.length - 2, Math.ceil((x + span) / GCOL));
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = i0; i <= i1; i++) {
+        const diff = g[i] - g[i + 1];
+        if (Math.abs(diff) > maxStep) {
+          const move = (Math.abs(diff) - maxStep) * 0.22 * Math.sign(diff);
+          g[i] -= move; g[i + 1] += move;
+        }
+      }
+    }
+  }
+
+  function goldExposed(gn) {
+    return gravelAt(gn.x) <= gn.depth + 1.5;
   }
 
   function getWaterSurfaceY(worldX, screenH) {
@@ -2721,7 +3120,7 @@
       run.boatVx *= 0.88;
       const anchorX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
       const surfY = getWaterSurfaceY(anchorX, screenH);
-      const bedY = getSeabedY(run.rigX, screenH) - 10;
+      const bedY = getBottomY(run.rigX, screenH) - (run.method === 'clamshell' ? 6 : 8);
       const dropSpeed = 120 + pumpLvl * 28;
       const haulSpeed = (155 + pumpLvl * 34) * (run.autoHaul ? 2.4 : 1);
 
@@ -2731,22 +3130,63 @@
           run.rigY = bedY;
           run.rigState = 'dredging';
           if (run.method === 'clamshell') {
-            scoopGold(run.rigX, 62 + pumpLvl * 8);
+            clamshellBite(run.rigX, pumpLvl);
             run.rigState = 'hauling';
             AudioSys.winch();
           }
         }
       } else if (run.rigState === 'dredging') {
-        const diverSpeed = 85 + motorLvl * 14;
+        const diverSpeed = 70 + motorLvl * 12;
         const tetherMax = 120 + pumpLvl * 26;
-        run.rigX += steer * diverSpeed * dt;
         if (steer !== 0) run.diverFacing = steer > 0 ? 1 : -1;
         run.diverMoving = steer !== 0;
+
+        // Rolling cobbles: swimming into a rock pushes it along, slowly.
+        let move = steer * diverSpeed * dt;
+        if (steer !== 0) {
+          const pushed = run.cobbles.filter(c => {
+            const dx = c.x - run.rigX;
+            return steer > 0 ? (dx > -2 && dx < c.r + 7) : (dx < 2 && -dx < c.r + 7);
+          });
+          if (pushed.length) {
+            move *= 0.4;
+            for (const c of pushed) {
+              c.x += move;
+              c.rot += move / c.r;
+            }
+            run.pushSoundT -= dt;
+            if (run.pushSoundT <= 0) { AudioSys.tone(70 + Math.random() * 20, 0.12, 'triangle', 0.05); run.pushSoundT = 0.28; }
+            if (Math.random() < dt * 6) spawnParticles(pushed[0].x, getBottomY(pushed[0].x, screenH) - 4, 'rgba(140, 120, 90, 0.6)', 1);
+          }
+        }
+        run.rigX += move;
         run.rigX = Math.max(anchorX - tetherMax, Math.min(anchorX + tetherMax, run.rigX));
         run.rigX = Math.max(60, Math.min(WORLD_WIDTH - 60, run.rigX));
-        run.rigY = getSeabedY(run.rigX, screenH) - 10;
 
-        scoopGold(run.rigX, 34 + pumpLvl * 5);
+        // Suction: works best held still; rock under the nozzle blocks it.
+        const blocker = run.cobbles.find(c => Math.abs(c.x - run.rigX) < c.r * 0.8);
+        if (blocker) {
+          run.rockHintT -= dt;
+          if (run.rockHintT <= 0) {
+            addFloat(blocker.x, getBottomY(blocker.x, screenH) - 34, '🪨 Rock — swim into it to roll it', '#d6e4f0', 12);
+            run.rockHintT = 3;
+          }
+        } else {
+          const rate = (17 + pumpLvl * 6) * (run.diverMoving ? 0.35 : 1);
+          const removed = digGravel(run.rigX, 13 + pumpLvl, rate * dt);
+          if (removed > 0.02) {
+            run.digSoundT -= dt;
+            if (run.digSoundT <= 0) { AudioSys.tone(180 + Math.random() * 60, 0.05, 'sawtooth', 0.018); run.digSoundT = 0.14; }
+            if (Math.random() < dt * 14) spawnParticles(run.rigX + (Math.random() - 0.5) * 16, getBottomY(run.rigX, screenH) - 2, 'rgba(150, 128, 95, 0.55)', 1);
+          }
+          const reach = 14 + pumpLvl * 1.5;
+          for (const gn of run.goldNodes) {
+            if (!gn.collected && Math.abs(gn.x - run.rigX) < reach && goldExposed(gn)) collectGold(gn);
+            if (run.bagOz >= run.bagCap) break;
+          }
+        }
+        slumpGravel(run.rigX, 70);
+        run.rigY = getBottomY(run.rigX, screenH) - 8;
 
         const drainRate = run.season.ice ? 1.35 : 1.0;
         run.air -= dt * drainRate;
@@ -2897,45 +3337,63 @@
     updateHUD();
   }
 
-  function scoopGold(x, radius) {
+  function collectGold(g) {
     if (run.bagOz >= run.bagCap) return;
-    for (const g of run.goldNodes) {
-      if (g.collected) continue;
-      if (Math.abs(g.x - x) <= radius) {
-        g.collected = true;
-        const space = Math.max(0, run.bagCap - run.bagOz);
-        const gained = Math.min(space, g.oz);
-        run.bagOz += gained;
-        if (gained > 0) {
-          const big = g.type === 'nugget' || g.type === 'monster';
-          const near = run.floats.find(f => f.pickup && f.life > 0.7 && Math.abs(f.x - x) < 70);
-          if (near) {
-            near.value += gained;
-            near.text = `+${near.value.toFixed(2)} oz`;
-            near.life = 1.3;
-            if (big) { near.color = '#ffe17d'; near.size = 15; }
-          } else {
-            const f = addFloat(x, getSeabedY(x, window.innerHeight) - 30, `+${gained.toFixed(2)} oz`, big ? '#ffe17d' : '#f6c032', big ? 15 : 13);
-            f.pickup = true;
-            f.value = gained;
-          }
-        }
-        if (g.type === 'nugget' || g.type === 'monster') run.nuggetsFound++;
-        if (g.type === 'monster') {
-          run.monsterFound = true;
-          showToast('👑 CROWNED MONSTER NUGGET FOUND!');
-          AudioSys.goldChime(true);
-        } else {
-          AudioSys.goldChime(g.type === 'nugget');
-        }
-        spawnParticles(g.x, getSeabedY(g.x, window.innerHeight) - 8, '#ffe17d', g.type === 'monster' ? 16 : 6);
-        if (run.bagOz >= run.bagCap) {
-          addFloat(run.rigX, run.rigY - 40, 'BAG FULL', '#ff8a95', 14);
-          showToast('🎒 Paydirt Bag Full! Haul Up!');
-          break;
-        }
+    const x = g.x;
+    g.collected = true;
+    const space = Math.max(0, run.bagCap - run.bagOz);
+    const gained = Math.min(space, g.oz);
+    run.bagOz += gained;
+    const bedY = getSeabedY(x, window.innerHeight) - g.depth;
+    if (gained > 0) {
+      const big = g.type === 'nugget' || g.type === 'monster';
+      const near = run.floats.find(f => f.pickup && f.life > 0.7 && Math.abs(f.x - x) < 70);
+      if (near) {
+        near.value += gained;
+        near.text = `+${near.value.toFixed(2)} oz`;
+        near.life = 1.3;
+        if (big) { near.color = '#ffe17d'; near.size = 15; }
+      } else {
+        const f = addFloat(x, bedY - 34, `+${gained.toFixed(2)} oz`, big ? '#ffe17d' : '#f6c032', big ? 15 : 13);
+        f.pickup = true;
+        f.value = gained;
       }
     }
+    if (g.type === 'nugget' || g.type === 'monster') run.nuggetsFound++;
+    if (g.type === 'monster') {
+      run.monsterFound = true;
+      showToast('👑 CROWNED MONSTER NUGGET FOUND!');
+      AudioSys.goldChime(true);
+    } else {
+      AudioSys.goldChime(g.type === 'nugget');
+    }
+    spawnParticles(x, bedY - 6, '#ffe17d', g.type === 'monster' ? 16 : 6);
+    if (run.bagOz >= run.bagCap) {
+      addFloat(run.rigX, run.rigY - 44, 'BAG FULL', '#ff8a95', 14);
+      showToast('🎒 Paydirt Bag Full! Haul Up!');
+    }
+  }
+
+  // One clamshell bite: scoops a wide chunk of gravel (and any loose rocks),
+  // and keeps whatever gold ends up exposed inside the bite.
+  function clamshellBite(x, pumpLvl) {
+    const half = 26 + pumpLvl * 2;
+    const removed = digGravel(x, half, 19 + pumpLvl * 3);
+    const before = run.cobbles.length;
+    run.cobbles = run.cobbles.filter(c => Math.abs(c.x - x) > half * 0.8);
+    const rocks = before - run.cobbles.length;
+    let got = 0;
+    for (const gn of run.goldNodes) {
+      if (!gn.collected && Math.abs(gn.x - x) < half && goldExposed(gn)) { collectGold(gn); got++; }
+      if (run.bagOz >= run.bagCap) break;
+    }
+    for (let i = 0; i < 3; i++) slumpGravel(x, half + 50);
+    spawnParticles(x, getBottomY(x, window.innerHeight) - 4, 'rgba(150, 128, 95, 0.6)', 14);
+    const left = gravelAt(x);
+    if (!got) addFloat(x, getBottomY(x, window.innerHeight) - 46,
+      left > 3 ? `⛏ ${Math.max(1, Math.round(left / 4))} ft of gravel left — bite again` : (rocks ? `🪨 ${rocks} rock${rocks > 1 ? 's' : ''} cleared` : 'Bedrock — nothing here'),
+      '#d6e4f0', 12);
+    run.lastBite = removed;
   }
 
   function updateHUD() {
@@ -3016,74 +3474,7 @@
     ctx.closePath();
     ctx.fill();
 
-    for (const k of run.kelps) {
-      const sx = k.x - camX;
-      if (sx < -40 || sx > w + 40) continue;
-      const by = getSeabedY(k.x, h);
-      ctx.strokeStyle = 'rgba(34, 120, 74, 0.72)';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(sx, by);
-      const sway = Math.sin(run.waveT * 2 + k.phase) * 14;
-      ctx.quadraticCurveTo(sx + sway, by - k.h * 0.5, sx + sway * 1.3, by - k.h);
-      ctx.stroke();
-    }
-
-    for (const b of run.boulders) {
-      const sx = b.x - camX;
-      if (sx < -50 || sx > w + 50) continue;
-      const by = getSeabedY(b.x, h);
-      ctx.fillStyle = '#2c3e50';
-      ctx.beginPath();
-      ctx.ellipse(sx, by - b.r * 0.3, b.r, b.r * 0.65, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#1a252f';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let sx = 0; sx <= w + 20; sx += 20) {
-      ctx.lineTo(sx, getSeabedY(camX + sx, h));
-    }
-    ctx.lineTo(w, h);
-    ctx.closePath();
-    const bedGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
-    bedGrad.addColorStop(0, '#5a4a38');
-    bedGrad.addColorStop(0.45, '#3b3127');
-    bedGrad.addColorStop(1, '#1d1916');
-    ctx.fillStyle = bedGrad;
-    ctx.fill();
-
-    for (const hs of run.hotspots) {
-      const sx = hs - camX;
-      if (sx < -150 || sx > w + 150) continue;
-      const by = getSeabedY(hs, h);
-      const gr = ctx.createRadialGradient(sx, by, 4, sx, by, 95);
-      gr.addColorStop(0, 'rgba(246, 192, 50, 0.25)');
-      gr.addColorStop(1, 'rgba(246, 192, 50, 0)');
-      ctx.fillStyle = gr;
-      ctx.fillRect(sx - 95, by - 45, 190, 90);
-    }
-
-    for (const g of run.goldNodes) {
-      if (g.collected) continue;
-      const sx = g.x - camX;
-      if (sx < -30 || sx > w + 30) continue;
-      const by = getSeabedY(g.x, h) - 3;
-      const pulse = 0.8 + Math.sin(run.waveT * 5 + g.sparkle) * 0.2;
-      ctx.fillStyle = g.type === 'monster' ? '#ffe17d' : '#f6c032';
-      ctx.beginPath();
-      ctx.arc(sx, by, g.r * pulse, 0, Math.PI * 2);
-      ctx.fill();
-      if (g.type === 'monster') {
-        ctx.font = '14px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('👑', sx, by - 14);
-        ctx.textAlign = 'left';
-      }
-    }
+    drawSeabed(w, h, camX);
 
     const boatScreenX = run.boatX - camX;
     const boatSurfY = getWaterSurfaceY(run.boatX, h);
@@ -3107,8 +3498,8 @@
         const vertical = run.rigState !== 'dredging';
         const f = run.diverFacing;
         // the air/suction hose meets the diver's tank
-        const tankX = vertical ? rx : rx - 4 * f;
-        const tankY = vertical ? ry - 20 : ry - 13;
+        const tankX = vertical ? rx : rx - 33 * f;
+        const tankY = vertical ? ry - 20 : ry - 34;
         ctx.strokeStyle = '#1b1b1b';
         ctx.lineWidth = 6;
         ctx.lineCap = 'round';
@@ -3224,6 +3615,223 @@
     drawSonarMiniMap(w, h);
   }
 
+  let gravelPattern = null;
+  function getGravelPattern() {
+    if (gravelPattern) return gravelPattern;
+    const cv = document.createElement('canvas');
+    cv.width = 96; cv.height = 48;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#5f4f3d';
+    c.fillRect(0, 0, 96, 48);
+    const cols = ['#7d6b55', '#4e4133', '#8c7b66', '#433729', '#9a8a74', '#6f6253', '#5b5b57'];
+    let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 150; i++) {
+      const x = rnd() * 96, y = rnd() * 48, rx = 1.2 + rnd() * 3.2, ry = rx * (0.6 + rnd() * 0.4), a = rnd() * 3;
+      c.fillStyle = cols[Math.floor(rnd() * cols.length)];
+      for (const ox of [-96, 0, 96]) for (const oy of [-48, 0, 48]) {
+        c.beginPath(); c.ellipse(x + ox, y + oy, rx, ry, a, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let i = 0; i < 40; i++) { c.fillRect(rnd() * 96, rnd() * 48, 1, 1); }
+    gravelPattern = ctx.createPattern(cv, 'repeat');
+    return gravelPattern;
+  }
+
+  function drawSeabed(w, h, camX) {
+    const step = GCOL;
+    const x0 = Math.floor(camX / step) * step - step;
+    const x1 = camX + w + step * 2;
+
+    // bedrock
+    ctx.beginPath();
+    ctx.moveTo(-10, h);
+    for (let wx = x0; wx <= x1; wx += step) ctx.lineTo(wx - camX, getSeabedY(wx, h));
+    ctx.lineTo(w + 10, h);
+    ctx.closePath();
+    const rock = ctx.createLinearGradient(0, h * 0.6, 0, h);
+    rock.addColorStop(0, '#46413b');
+    rock.addColorStop(1, '#1b1917');
+    ctx.fillStyle = rock;
+    ctx.fill();
+    // bedrock strata
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 2;
+    for (let k = 1; k <= 4; k++) {
+      ctx.beginPath();
+      for (let wx = x0; wx <= x1; wx += step * 4) {
+        const y = getSeabedY(wx, h) + k * 16 + Math.sin(wx * 0.02 + k) * 3;
+        if (wx === x0) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y);
+      }
+      ctx.stroke();
+    }
+    // bedrock cracks where gold collects
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 1.5;
+    for (let wx = Math.floor(camX / 70) * 70; wx < x1; wx += 70) {
+      const by = getSeabedY(wx, h);
+      ctx.beginPath(); ctx.moveTo(wx - camX, by); ctx.lineTo(wx - camX + 6, by + 9); ctx.lineTo(wx - camX + 2, by + 16); ctx.stroke();
+    }
+
+    // gold: sits in the gravel or on bedrock; gravel drawn next hides what's still buried
+    for (const g of run.goldNodes) {
+      if (g.collected) continue;
+      const sx = g.x - camX;
+      if (sx < -30 || sx > w + 30) continue;
+      drawGoldPiece(sx, getSeabedY(g.x, h) - g.depth - g.r * 0.55, g);
+    }
+
+    // gravel overburden
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0 - camX, getSeabedY(x0, h));
+    for (let wx = x0; wx <= x1; wx += step) ctx.lineTo(wx - camX, getBottomY(wx, h));
+    for (let wx = x1; wx >= x0; wx -= step) ctx.lineTo(wx - camX, getSeabedY(wx, h) + 1);
+    ctx.closePath();
+    const pat = getGravelPattern();
+    try { pat.setTransform(new DOMMatrix([1, 0, 0, 1, -(camX % 96), 0])); } catch (e) {}
+    ctx.fillStyle = pat;
+    ctx.fill();
+    ctx.clip();
+    // paystreaks: darker "black sand" with gold flecks
+    for (const hs of run.hotspots) {
+      const sx = hs - camX;
+      if (sx < -220 || sx > w + 220) continue;
+      const by = getSeabedY(hs, h);
+      const gr = ctx.createRadialGradient(sx, by, 6, sx, by, 180);
+      gr.addColorStop(0, 'rgba(25, 18, 10, 0.45)');
+      gr.addColorStop(1, 'rgba(25, 18, 10, 0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(sx - 190, by - 60, 380, 80);
+      for (let k = 0; k < 26; k++) {
+        const fx = sx + Math.sin(k * 12.9898 + hs) * 150;
+        const fy = getSeabedY(hs + (fx - sx), h) - 2 - ((k * 7.3) % 22);
+        const tw = 0.35 + 0.35 * Math.sin(run.waveT * 3 + k);
+        ctx.fillStyle = `rgba(255, 215, 90, ${tw})`;
+        ctx.fillRect(fx, fy, 1.6, 1.6);
+      }
+    }
+    // a soft shadow under the gravel surface
+    const shade = ctx.createLinearGradient(0, 0, 0, 10);
+    ctx.restore();
+    // gravel surface edge
+    ctx.strokeStyle = 'rgba(176, 156, 120, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let wx = x0; wx <= x1; wx += step) {
+      const y = getBottomY(wx, h);
+      if (wx === x0) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y);
+    }
+    ctx.stroke();
+
+    // nearly-exposed gold glints through the gravel
+    for (const g of run.goldNodes) {
+      if (g.collected || goldExposed(g)) continue;
+      const cover = gravelAt(g.x) - g.depth;
+      if (cover > 7) continue;
+      const sx = g.x - camX;
+      if (sx < -20 || sx > w + 20) continue;
+      const tw = Math.max(0, Math.sin(run.waveT * 6 + g.sparkle));
+      if (tw < 0.4) continue;
+      const y = getBottomY(g.x, h) - 1;
+      ctx.strokeStyle = `rgba(255, 230, 130, ${tw * (1 - cover / 8)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx - 4, y); ctx.lineTo(sx + 4, y); ctx.moveTo(sx, y - 4); ctx.lineTo(sx, y + 4); ctx.stroke();
+    }
+
+    // big boulders (too heavy to move) and kelp
+    for (const b of run.boulders) {
+      const sx = b.x - camX;
+      if (sx < -50 || sx > w + 50) continue;
+      const by = getBottomY(b.x, h);
+      const bg = ctx.createRadialGradient(sx - b.r * 0.3, by - b.r * 0.6, 2, sx, by - b.r * 0.2, b.r * 1.1);
+      bg.addColorStop(0, '#5d6d7e'); bg.addColorStop(1, '#1f2a35');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.ellipse(sx, by - b.r * 0.25, b.r, b.r * 0.62, 0, Math.PI, 0);
+      ctx.lineTo(sx + b.r, by + 4);
+      ctx.lineTo(sx - b.r, by + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+    for (const k of run.kelps) {
+      const sx = k.x - camX;
+      if (sx < -40 || sx > w + 40) continue;
+      const by = getBottomY(k.x, h);
+      const sway = Math.sin(run.waveT * 2 + k.phase) * 14;
+      ctx.strokeStyle = 'rgba(34, 120, 74, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, by);
+      ctx.quadraticCurveTo(sx + sway, by - k.h * 0.5, sx + sway * 1.3, by - k.h);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(46, 150, 90, 0.7)';
+      for (let j = 1; j <= 3; j++) {
+        const t = j / 4;
+        const lx = sx + sway * t * 1.1, ly = by - k.h * t;
+        ctx.beginPath(); ctx.ellipse(lx + 4, ly, 5, 2, 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // loose cobbles (can be rolled)
+    for (const c of run.cobbles) {
+      const sx = c.x - camX;
+      if (sx < -20 || sx > w + 20) continue;
+      const cy = getBottomY(c.x, h) - c.r * 0.72;
+      ctx.save();
+      ctx.translate(sx, cy);
+      ctx.rotate(c.rot);
+      ctx.beginPath();
+      c.pts.forEach((k, i) => {
+        const a = (i / c.pts.length) * Math.PI * 2;
+        const px = Math.cos(a) * c.r * k, py = Math.sin(a) * c.r * k * 0.85;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fillStyle = c.shade;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath(); ctx.ellipse(-c.r * 0.3, -c.r * 0.3, c.r * 0.35, c.r * 0.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawGoldPiece(sx, y, g) {
+    const pulse = 0.85 + Math.sin(run.waveT * 5 + g.sparkle) * 0.15;
+    const r = g.r;
+    ctx.save();
+    ctx.translate(sx, y);
+    if (g.type === 'flour') {
+      ctx.fillStyle = '#f6c032';
+      for (let i = 0; i < 5; i++) ctx.fillRect(Math.sin(i * 2.4 + g.sparkle) * r, Math.cos(i * 1.7 + g.sparkle) * r * 0.5, 1.8, 1.8);
+    } else {
+      const gg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 0.5, 0, 0, r);
+      gg.addColorStop(0, '#fff3b0'); gg.addColorStop(0.5, g.type === 'monster' ? '#ffd84d' : '#f6c032'); gg.addColorStop(1, '#a8740c');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const k = 0.75 + 0.25 * Math.sin(i * 3.1 + g.sparkle * 2);
+        const px = Math.cos(a) * r * k, py = Math.sin(a) * r * k * (g.type === 'flake' ? 0.5 : 0.8);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(255,255,255,${0.5 * pulse})`;
+      ctx.fillRect(-r * 0.35, -r * 0.35, 1.8, 1.8);
+    }
+    if (g.type === 'monster' && goldExposed(g)) {
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('👑', 0, -r - 6);
+    }
+    ctx.restore();
+  }
+
   function drawParallaxMountains(w, h, camX, isWinter) {
     const baseY = h * 0.30;
     ctx.fillStyle = isWinter ? '#5d7c99' : '#26425a';
@@ -3247,15 +3855,25 @@
     ctx.rotate(tilt);
     ctx.scale(BOAT_SCALE, BOAT_SCALE);
     ctx.translate(-90, -50);
-    drawHullShape(ctx, hullId, paint);
+    drawHullShape(ctx, hullId, paint, run.waveT, run.rigState !== 'surface');
     ctx.restore();
+    // the part of the hull below the waterline sits behind a film of water
+    ctx.fillStyle = 'rgba(20, 95, 130, 0.42)';
+    ctx.beginPath();
+    for (let dx = -80; dx <= 80; dx += 10) {
+      const wy = getWaterSurfaceY(run.boatX + dx, window.innerHeight);
+      if (dx === -80) ctx.moveTo(x + dx, wy); else ctx.lineTo(x + dx, wy);
+    }
+    ctx.lineTo(x + 80, y + 24); ctx.lineTo(x - 80, y + 24);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawWinterIceRig(x, iceTopY, hullId, paint, facing, wheelPhase) {
     ctx.save();
     ctx.translate(x, iceTopY);
     ctx.scale(facing, 1);
-    drawWinterRigShape(ctx, hullId, paint, wheelPhase, run.waveT);
+    drawWinterRigShape(ctx, hullId, paint, wheelPhase, run.waveT, run.rigState !== 'surface');
     ctx.restore();
   }
 
