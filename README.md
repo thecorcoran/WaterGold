@@ -1,21 +1,73 @@
-# ⚓ Nome Gold Dredger v1.2
+# ⚓ WaterGold — Nome Gold Dredger
 
-A self-contained, single-file HTML5 `<canvas>` commercial gold dredging game set in the Bering Sea off Nome, Alaska. Features Summer open-water dredging, Winter sea-ice dredging with snow machines/trucks/tractors, procedural Web Audio, upgrades, buyer contracts, and persistent `localStorage` saves.
+**Play it now:** https://thecorcoran.github.io/WaterGold/
 
-## Initialize Git &amp; Push to GitHub
+A small arcade game about offshore gold dredging in the Bering Sea off Nome, Alaska. Steer your dredge, send a diver (or a clamshell bucket) down to the seabed, vacuum up flakes and nuggets, and haul up before your air runs out, your bag overflows, or a whale snags your line. Sell your gold at the assay office, fill buyer contracts, and build up from an inflatable pontoon skiff to an offshore mega-dredge.
+
+It works on phones, tablets and computers, needs no install, and saves your progress in the browser.
+
+## How to play
+
+1. **Pick a claim** on the Map. You start with Nome Beach Shallows; richer, deeper claims unlock as your rank grows.
+2. **Launch a run.** You have two minutes.
+3. **Find the gold.** It glows on the seabed and shows as yellow marks on the sonar strip at the top.
+4. **Dive.** Steer the diver along the bottom to vacuum gold into the paydirt bag. Watch the air (or heat, in Winter) and bag meters.
+5. **Haul up.** Gold is only banked once the bag reaches the surface. Anything still in the bag when the run ends counts for half.
+6. **Assay.** Your gold sells at the season's spot price, plus any contract bonus.
+
+First-time players get short coaching tips during their first run. You can replay them from the Logbook.
+
+### Controls
+
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Steer | ◀ ▶ buttons, or tap either side of the screen | ← → or A / D |
+| Dive / haul up | Big button, bottom right | Space or Enter |
+| Pause | ⏸️ | P or Esc |
+| Mute | In the pause menu | M |
+| End run and assay | 🏁 | — |
+
+### Seasons
+
+Each season lasts three runs, then the next one arrives:
+
+| Season | Spot price | Conditions |
+| --- | --- | --- |
+| 🌧️ Spring | 1.00× | Moderate swell, rain |
+| ☀️ Summer | 0.85× | Calm water — easiest dredging |
+| 🌬️ Fall | 1.15× | Heavy swell and rain |
+| ❄️ Winter | 1.65× | Sea ice: drive a snow machine, truck or tractor and dive through holes cut in the ice. Needs the Ice-Hole Permit, or you can sit the winter out in town. |
+
+### Hazards
+
+Whales, walruses and ice floes cross the area. They can't hurt your boat, but they snag your line and spill part of your bag. A banner tells you which side they're coming from, and red arrows at the screen edges show where they are. Acoustic Hazard Pingers, bought in the Outfitter, scare them off automatically.
+
+## Screens
+
+- **Map** — choose a claim and a dredging method, and launch.
+- **Outfitter** — engine, pump, sluice, drysuit and pinger upgrades; permits; claim leases.
+- **Yard** — hulls (with a preview of each winter rig) and paint liveries.
+- **Logbook** — rank ladder, career stats, and your last 25 runs.
+
+## Running it locally
+
+The whole game is one file, `index.html`, with no dependencies or build step. Open it in any modern browser, or serve the folder:
 
 ```bash
-cd nome-gold-dredger
-git init
-git add .
-git commit -m "Initial commit: Nome Gold Dredger v1.1"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/nome-gold-dredger.git
-git push -u origin main
+git clone https://github.com/thecorcoran/WaterGold.git
+cd WaterGold
+python3 -m http.server 8000
+# then open http://localhost:8000
 ```
 
-## Optional: Publish Live with GitHub Pages
+Saves are stored in the browser's `localStorage` under `nome_gold_dredger_v1_save`. Clearing site data resets your progress.
 
-1. Go to your repository on GitHub and click **Settings** → **Pages**.
-2. Under **Build and deployment → Branch**, select **`main`** and **`/ (root)`**, then click **Save**.
-3. Your game will be live at `https://YOUR-USERNAME.github.io/nome-gold-dredger/`.
+## Publishing
+
+The game is served by GitHub Pages from the `main` branch root. The empty `.nojekyll` file tells Pages to serve the files as-is. Pushing to `main` updates the live site within a minute or two.
+
+## Changelog
+
+- **v1.3** — First-run coaching tips; seasons now turn every three runs (with an option to sit out Winter); floating gold pickup labels; hazard direction banner and edge arrows; Logbook tab with rank ladder, career stats and run history; boats drawn from one shared source for the Yard previews and the game, with winter rig previews.
+- **v1.2** — Reworked home screen and in-run display: clearer tabs and method choices, bag meter, sonar strip under the HUD, confirmation before ending a run, richer payout screen, phone safe-area support.
+- **v1.1** — Initial release.
