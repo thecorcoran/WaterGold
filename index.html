@@ -1038,7 +1038,7 @@
   <div class="top-header">
     <div class="brand-block">
       <div>
-        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.3</span></div>
+        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.4</span></div>
         <div class="brand-sub" id="rankLabel">Lvl 1 Greenhorn • 0.00 oz</div>
       </div>
     </div>
@@ -1196,18 +1196,18 @@
       <button class="action-btn equip" id="resumeBtn">▶ Resume</button>
       <button class="action-btn" id="muteBtn">🔊 Sound On</button>
     </div>
-    <button class="action-btn" id="quitToNomeBtn">🗺️ Abandon Run (no payout)</button>
+    <button class="action-btn" id="quitToNomeBtn">🏁 Head In &amp; Assay (keeps your gold)</button>
   </div>
 </div>
 
 <!-- END-RUN CONFIRM MODAL -->
 <div class="modal-backdrop" id="confirmEndModal">
   <div class="modal-box">
-    <div class="modal-title">🏁 Head In to Assay?</div>
+    <div class="modal-title">🏁 Head In to Nome?</div>
     <div class="modal-hint" id="confirmEndText">This ends the run now.</div>
     <div class="modal-actions">
       <button class="action-btn" id="keepDredgingBtn">↩ Keep Dredging</button>
-      <button class="action-btn equip" id="confirmEndBtn">⚖️ Assay Now</button>
+      <button class="action-btn equip" id="confirmEndBtn">⚖️ Head In</button>
     </div>
   </div>
 </div>
@@ -1315,9 +1315,9 @@
   };
 
   const HAZARD_INFO = {
-    whale: { icon: '🐋', name: 'Whale' },
-    walrus: { icon: '🦭', name: 'Walrus' },
-    icefloe: { icon: '🧊', name: 'Ice floe' }
+    whale: { icon: '🐋', name: 'Whale', half: 52 },
+    walrus: { icon: '🦭', name: 'Walrus', half: 34 },
+    icefloe: { icon: '🧊', name: 'Ice floe', half: 46 }
   };
 
   const BUYERS = ['Nome Assay Office', 'Anchorage Bullion', 'Fairbanks Refinery', 'Bering Gold Exchange'];
@@ -1342,7 +1342,8 @@
       seasonRuns: 0,
       stats: { runs: 0, nuggets: 0, monsters: 0, contracts: 0, bestPayout: 0, bestOz: 0 },
       log: [],
-      tutorial: { step: 0, hazardTip: false }
+      tutorial: { step: 0, hazardTip: false },
+      pendingRun: null
     };
   }
 
@@ -1579,6 +1580,268 @@
       c.fillStyle = 'rgba(255, 240, 160, 0.28)';
       c.beginPath(); c.moveTo(22, -41); c.lineTo(66, -46); c.lineTo(66, -12); c.closePath(); c.fill();
     }
+  }
+
+  // ---- Diver: drawn facing +x, centred on the suction nozzle at the seabed ----
+  function drawDiver(c, x, y, facing, t, moving, vertical, hauling, ice) {
+    c.save();
+    c.translate(x, y);
+    c.scale(facing * 1.3, 1.3);
+    if (vertical) {
+      // upright, kicking while being lowered or hauled
+      c.translate(0, -14);
+      c.rotate(-Math.PI / 2 + (hauling ? 0 : 0.18));
+    } else {
+      c.translate(-6, -9);
+      c.rotate(0.12);
+    }
+    const suit = '#1d2a36', suitHi = '#2f4557', accent = ice ? '#e74c3c' : '#f39c12';
+    const kick = Math.sin(t * (moving ? 11 : 4)) * (moving ? 0.45 : 0.18);
+
+    // headlamp beam
+    const beam = c.createLinearGradient(20, 0, 70, 0);
+    beam.addColorStop(0, 'rgba(255, 244, 190, 0.28)');
+    beam.addColorStop(1, 'rgba(255, 244, 190, 0)');
+    c.fillStyle = beam;
+    c.beginPath();
+    c.moveTo(21, -2); c.lineTo(72, -14); c.lineTo(72, 22); c.closePath();
+    c.fill();
+
+    // legs and fins (two, slightly out of phase)
+    [[-1, kick], [1, -kick]].forEach(([side, k]) => {
+      c.save();
+      c.translate(-10, side * 2.2);
+      c.rotate(k * 0.35);
+      c.fillStyle = side < 0 ? '#16212b' : suit;
+      c.beginPath(); c.roundRect(-14, -3, 16, 6, 3); c.fill();
+      c.translate(-14, 0);
+      c.rotate(k);
+      c.fillStyle = side < 0 ? '#0f6b5c' : '#16a085';
+      c.beginPath();
+      c.moveTo(0, -2.5); c.quadraticCurveTo(-8, -6, -15, -4); c.lineTo(-15, 4); c.quadraticCurveTo(-8, 6, 0, 2.5);
+      c.closePath(); c.fill();
+      c.restore();
+    });
+
+    // torso
+    const g = c.createLinearGradient(0, -8, 0, 8);
+    g.addColorStop(0, suitHi); g.addColorStop(1, suit);
+    c.fillStyle = g;
+    c.beginPath(); c.ellipse(4, 0, 13, 7, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = accent;
+    c.fillRect(-4, -6.5, 3, 13);           // reflective stripe
+    // weight belt
+    c.fillStyle = '#111'; c.fillRect(-9, -7, 3, 14);
+    c.fillStyle = '#95a5a6'; c.fillRect(-9, 4, 3, 3);
+
+    // tank on the back
+    c.fillStyle = '#f1c40f';
+    c.beginPath(); c.roundRect(-8, -13, 20, 6.5, 3); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#7f8c8d'; c.fillRect(12, -12, 3, 4.5);
+
+    // arm reaching to the nozzle
+    c.strokeStyle = suit; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(10, 3); c.quadraticCurveTo(16, 8, 22, 9); c.stroke();
+    // suction nozzle
+    c.save();
+    c.translate(24, 10);
+    c.rotate(0.9);
+    c.fillStyle = '#95a5a6';
+    c.beginPath(); c.roundRect(-3, -3, 14, 6, 2); c.fill();
+    c.fillStyle = '#2c3e50'; c.beginPath(); c.ellipse(11, 0, 2, 3.4, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+
+    // head: hood, mask, regulator
+    c.fillStyle = '#16212b';
+    c.beginPath(); c.arc(19, -1, 6.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#8be4ff';
+    c.beginPath(); c.roundRect(20, -5, 6.5, 5, 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.8)'; c.fillRect(21.5, -4, 1.6, 1.6);
+    c.strokeStyle = '#111'; c.lineWidth = 1.2; c.beginPath(); c.roundRect(20, -5, 6.5, 5, 2); c.stroke();
+    c.fillStyle = '#34495e'; c.beginPath(); c.arc(24, 2.6, 2.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(20, -6.4, 1.6, 0, Math.PI * 2); c.fill(); // headlamp
+    c.restore();
+  }
+
+  // ---- Clamshell bucket: hinge at the top, jaws open by `open` (0..1) ----
+  function drawClamshell(c, x, y, open, loaded) {
+    c.save();
+    c.translate(x, y - 30);
+    // sheave block and hinge
+    c.fillStyle = '#7f8c8d';
+    c.beginPath(); c.roundRect(-6, -6, 12, 10, 2); c.fill();
+    c.fillStyle = '#2c3e50'; c.beginPath(); c.arc(0, -1, 2.5, 0, Math.PI * 2); c.fill();
+    // arms
+    c.strokeStyle = '#555'; c.lineWidth = 2.5;
+    const a = open * 0.75;
+    [-1, 1].forEach(side => {
+      c.beginPath();
+      c.moveTo(0, 3);
+      c.lineTo(side * (10 + 12 * open), 14 - 4 * open);
+      c.stroke();
+    });
+    // jaws
+    [-1, 1].forEach(side => {
+      c.save();
+      c.translate(side * 3, 10);
+      c.rotate(-side * a);
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(side * 18, 4);
+      c.quadraticCurveTo(side * 20, 18, side * 2, 22);
+      c.lineTo(0, 22);
+      c.closePath();
+      const jg = c.createLinearGradient(0, 0, side * 18, 20);
+      jg.addColorStop(0, '#f39c12'); jg.addColorStop(1, '#b9650b');
+      c.fillStyle = jg; c.fill();
+      c.strokeStyle = '#111'; c.lineWidth = 1.6; c.stroke();
+      // teeth along the lip
+      c.fillStyle = '#d0d3d4';
+      for (let i = 0; i < 3; i++) {
+        const tx = side * (1 + i * 4.5);
+        c.beginPath(); c.moveTo(tx, 22); c.lineTo(tx + side * 2, 26); c.lineTo(tx + side * 4, 22); c.closePath(); c.fill();
+      }
+      c.restore();
+    });
+    if (loaded && open < 0.2) {
+      c.fillStyle = 'rgba(255, 225, 125, 0.9)';
+      c.beginPath(); c.arc(-2, 30, 1.8, 0, Math.PI * 2); c.arc(3, 31, 1.4, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  // ---- Humpback whale, facing +x (dir flips it) ----
+  function drawWhale(c, x, y, dir, t, fleeing) {
+    c.save();
+    c.translate(x, y + Math.sin(t * 1.6) * 3);
+    c.scale(dir, 1);
+    c.rotate(Math.sin(t * 1.6 + 1) * 0.04);
+    // flukes
+    c.save();
+    c.translate(-54, 0);
+    c.rotate(Math.sin(t * (fleeing ? 6 : 3)) * 0.38);
+    c.fillStyle = '#2c3d4f';
+    c.beginPath();
+    c.moveTo(4, 0);
+    c.quadraticCurveTo(-6, -4, -18, -16);
+    c.quadraticCurveTo(-14, -6, -22, -2);
+    c.quadraticCurveTo(-12, 0, -22, 2);
+    c.quadraticCurveTo(-14, 6, -18, 16);
+    c.quadraticCurveTo(-6, 4, 4, 0);
+    c.fill();
+    c.restore();
+    // body
+    const bg = c.createLinearGradient(0, -20, 0, 18);
+    bg.addColorStop(0, '#2f4256'); bg.addColorStop(0.55, '#3f566d'); bg.addColorStop(1, '#a9b9c6');
+    c.fillStyle = bg;
+    c.beginPath();
+    c.moveTo(60, 2);
+    c.quadraticCurveTo(52, -16, 22, -19);
+    c.quadraticCurveTo(-18, -18, -40, -7);
+    c.quadraticCurveTo(-52, -3, -56, 0);
+    c.quadraticCurveTo(-52, 4, -40, 7);
+    c.quadraticCurveTo(-10, 17, 24, 16);
+    c.quadraticCurveTo(52, 14, 60, 2);
+    c.fill();
+    // dorsal hump
+    c.fillStyle = '#2b3c4e';
+    c.beginPath(); c.moveTo(-22, -15); c.quadraticCurveTo(-28, -22, -34, -12); c.closePath(); c.fill();
+    // throat grooves
+    c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      c.beginPath(); c.moveTo(54 - i, 6 + i * 1.6); c.quadraticCurveTo(30, 10 + i * 1.6, 6, 12 + i * 0.8); c.stroke();
+    }
+    // long pectoral fin
+    c.save();
+    c.translate(20, 10);
+    c.rotate(-0.5 + Math.sin(t * 2.2) * 0.18);
+    c.fillStyle = '#c9d6df';
+    c.beginPath(); c.ellipse(-16, 0, 20, 4.5, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.2)'; c.stroke();
+    c.restore();
+    // head bumps and eye
+    c.fillStyle = 'rgba(210, 220, 228, 0.55)';
+    [[46, -8], [40, -11], [34, -12], [50, -4]].forEach(([bx, by]) => { c.beginPath(); c.arc(bx, by, 1.4, 0, Math.PI * 2); c.fill(); });
+    c.fillStyle = '#0b1219'; c.beginPath(); c.arc(36, 4, 2.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(36.7, 3.3, 0.7, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  // ---- Walrus, swimming, facing +x ----
+  function drawWalrus(c, x, y, dir, t) {
+    c.save();
+    c.translate(x, y + Math.sin(t * 2.4) * 2.5);
+    c.scale(dir, 1);
+    c.rotate(Math.sin(t * 2.4) * 0.05);
+    // rear flippers
+    c.save();
+    c.translate(-30, 2);
+    c.rotate(Math.sin(t * 5) * 0.4);
+    c.fillStyle = '#6b4128';
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-14, -8); c.lineTo(-16, 0); c.lineTo(-14, 8); c.closePath(); c.fill();
+    c.restore();
+    // body
+    const bg = c.createLinearGradient(0, -16, 0, 14);
+    bg.addColorStop(0, '#9c6744'); bg.addColorStop(1, '#c79473');
+    c.fillStyle = bg;
+    c.beginPath();
+    c.moveTo(-32, 0);
+    c.quadraticCurveTo(-26, -15, 2, -15);
+    c.quadraticCurveTo(24, -15, 30, -4);
+    c.quadraticCurveTo(28, 12, 4, 13);
+    c.quadraticCurveTo(-24, 12, -32, 0);
+    c.fill();
+    // wrinkles
+    c.strokeStyle = 'rgba(80, 45, 25, 0.45)'; c.lineWidth = 1;
+    [-14, -6, 2].forEach(wx => { c.beginPath(); c.arc(wx, -2, 9, -0.9, 0.9); c.stroke(); });
+    // fore flipper
+    c.save();
+    c.translate(8, 8);
+    c.rotate(0.5 + Math.sin(t * 5) * 0.45);
+    c.fillStyle = '#7d4c30';
+    c.beginPath(); c.ellipse(0, 6, 4, 9, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+    // head
+    c.fillStyle = '#a8714d';
+    c.beginPath(); c.arc(28, -3, 11, 0, Math.PI * 2); c.fill();
+    // tusks
+    c.strokeStyle = '#f4efe2'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(34, 5); c.quadraticCurveTo(36, 16, 32, 26); c.stroke();
+    c.beginPath(); c.moveTo(38, 5); c.quadraticCurveTo(41, 15, 38, 24); c.stroke();
+    // whisker pads + whiskers
+    c.fillStyle = '#d8ad8c';
+    c.beginPath(); c.arc(35, 1, 5.5, 0, Math.PI * 2); c.arc(40, 1.5, 5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 0.8;
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(42, i * 1.8); c.lineTo(49, -2 + i * 2.6); c.stroke(); }
+    // eye
+    c.fillStyle = '#1a0f08'; c.beginPath(); c.arc(30, -8, 1.6, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  // ---- Ice floe: small cap above the waterline, big pale body below ----
+  function drawIceFloe(c, x, surfY, t, water) {
+    c.save();
+    c.translate(x, surfY + 1 + Math.sin(t * 1.8) * 1.5);
+    c.rotate(Math.sin(t * 1.3) * 0.03);
+    // underwater body
+    const ug = c.createLinearGradient(0, 0, 0, 34);
+    ug.addColorStop(0, 'rgba(190, 236, 255, 0.75)');
+    ug.addColorStop(1, 'rgba(120, 190, 225, 0.25)');
+    c.fillStyle = ug;
+    c.beginPath();
+    c.moveTo(-44, 0); c.lineTo(-38, 18); c.lineTo(-18, 32); c.lineTo(8, 34); c.lineTo(30, 24); c.lineTo(46, 6); c.lineTo(42, 0);
+    c.closePath(); c.fill();
+    // above water
+    c.fillStyle = '#f4fbff';
+    c.beginPath();
+    c.moveTo(-42, 0); c.lineTo(-34, -9); c.lineTo(-16, -11); c.lineTo(-4, -16); c.lineTo(14, -12); c.lineTo(30, -10); c.lineTo(42, 0);
+    c.closePath(); c.fill();
+    c.fillStyle = '#cfe9f7';
+    c.beginPath(); c.moveTo(-4, -16); c.lineTo(14, -12); c.lineTo(30, -10); c.lineTo(42, 0); c.lineTo(10, 0); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(-44, 0.5); c.lineTo(44, 0.5); c.stroke();
+    c.restore();
   }
 
   const previewCache = new Map();
@@ -2187,11 +2450,11 @@
         : '<b>Vacuum the bed.</b> Steer ◀ ▶ to sweep the diver over gold. Watch ' + (ice ? '🔥 heat' : '🫧 air') + ' and the 🎒 bag — press <b>HAUL UP</b> before either runs out.', Infinity, 't1');
     } else if (t.step === 2) {
       if (rig === 'surface') { setTutorialStep(3); return; }
-      coach.show('Tip 3 of 4', '<b>Hauling up.</b> Gold in the bag is banked in the sluice once it reaches the surface. If a hazard hits the line first, some spills.', Infinity, 't2');
+      coach.show('Tip 3 of 4', '<b>Hauling up.</b> Gold in the bag is banked in the sluice once it reaches the surface. If a hazard hits the line first, some spills. Every 3 runs the season turns.', Infinity, 't2');
     } else if (t.step === 3) {
       setTutorialStep(TUTORIAL_DONE);
       coach.show('Tip 4 of 4', run.bankedOz > 0
-        ? '<b>Gold banked!</b> Keep diving until the clock runs out, or tap 🏁 to assay early. Filling a 📜 contract pays a bonus. Every 3 runs the season turns.'
+        ? '<b>Gold banked!</b> Keep diving, or tap 🏁 any time to head in — your crew hauls the bag up first, so you never lose it. Only a bag left down when the clock hits zero counts half.'
         : '<b>Empty bag that time.</b> Line up over a gold glow before you dive. Keep going until the clock runs out, or tap 🏁 to assay early.', 9, 't3');
     }
   }
@@ -2293,7 +2556,12 @@
       hazardTimer: 9 + Math.random() * 6,
       pingRings: [],
       floats: [],
-      engineSoundT: 0
+      engineSoundT: 0,
+      snapshotT: 0,
+      autoHaul: false,
+      diverFacing: 1,
+      diverMoving: false,
+      jaw: 0.9
     };
     coach.hide();
 
@@ -2310,6 +2578,7 @@
     paused = false;
     clearInputs();
     resizeGameCanvas();
+    measureHud();
     updateHUD();
     lastTime = performance.now();
     if (!rafId) rafId = requestAnimationFrame(gameLoop);
@@ -2328,12 +2597,26 @@
     else renderMap();
   });
 
+  // Seabed always fits between the surface and the on-screen controls.
+  // Deeper claims use more of that space; the hills shrink on short screens.
+  const SEABED_HILL = 46; // max height of the seabed terrain offsets
+  function seabedLayout(screenH) {
+    const surface = screenH * 0.30;
+    const ctrlTop = screenH - (bottomReserve || 110);
+    const hill = SEABED_HILL * Math.max(0.45, Math.min(1, (ctrlTop - surface) / 420));
+    const deepest = ctrlTop - hill - 8;
+    const shallowest = surface + 70;
+    const t = Math.max(0, Math.min(1, (run.claim.waterRatio - 0.56) / (0.82 - 0.56)));
+    const base = shallowest + (deepest - shallowest) * (0.6 + 0.4 * t);
+    return { base, hillScale: hill / SEABED_HILL, surface };
+  }
+
   function getSeabedY(worldX, screenH) {
-    const baseSeabed = screenH * (run.claim.waterRatio + 0.16);
+    const L = seabedLayout(screenH);
     const idx = Math.max(0, Math.min(run.seabed.length - 2, Math.floor(worldX / 20)));
     const frac = (worldX % 20) / 20;
     const h1 = run.seabed[idx], h2 = run.seabed[idx + 1];
-    return baseSeabed + h1 + (h2 - h1) * frac;
+    return L.base + (h1 + (h2 - h1) * frac) * L.hillScale;
   }
 
   function getWaterSurfaceY(worldX, screenH) {
@@ -2344,7 +2627,7 @@
   }
 
   function toggleAction() {
-    if (!run || !gameActive || paused) return;
+    if (!run || !gameActive || paused || run.autoHaul) return;
     AudioSys.init();
     if (run.rigState === 'surface') {
       const sledX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
@@ -2398,14 +2681,16 @@
     run.timeLeft -= dt;
     if (run.timeLeft <= 0) {
       run.timeLeft = 0;
-      endRun();
-      return;
+      if (!run.autoHaul) { endRun('timeout'); return; }
     }
+    run.snapshotT -= dt;
+    if (run.snapshotT <= 0) { saveRunSnapshot(); run.snapshotT = 2; }
 
     let steer = 0;
     if (input.left) steer = -1;
     else if (input.right) steer = 1;
     else if (input.pointerSteer !== 0) steer = input.pointerSteer;
+    if (run.autoHaul) steer = 0;
 
     const motorLvl = state.upgrades.motor;
     const pumpLvl = state.upgrades.pump;
@@ -2438,7 +2723,7 @@
       const surfY = getWaterSurfaceY(anchorX, screenH);
       const bedY = getSeabedY(run.rigX, screenH) - 10;
       const dropSpeed = 120 + pumpLvl * 28;
-      const haulSpeed = 155 + pumpLvl * 34;
+      const haulSpeed = (155 + pumpLvl * 34) * (run.autoHaul ? 2.4 : 1);
 
       if (run.rigState === 'descending') {
         run.rigY += dropSpeed * dt;
@@ -2455,6 +2740,8 @@
         const diverSpeed = 85 + motorLvl * 14;
         const tetherMax = 120 + pumpLvl * 26;
         run.rigX += steer * diverSpeed * dt;
+        if (steer !== 0) run.diverFacing = steer > 0 ? 1 : -1;
+        run.diverMoving = steer !== 0;
         run.rigX = Math.max(anchorX - tetherMax, Math.min(anchorX + tetherMax, run.rigX));
         run.rigX = Math.max(60, Math.min(WORLD_WIDTH - 60, run.rigX));
         run.rigY = getSeabedY(run.rigX, screenH) - 10;
@@ -2483,8 +2770,14 @@
             run.bagOz = 0;
             AudioSys.goldChime(true);
           }
+          if (run.autoHaul) { endRun('early'); return; }
         }
       }
+    }
+
+    if (run.method === 'clamshell') {
+      const target = run.rigState === 'descending' ? 0.95 : 0;
+      run.jaw += (target - run.jaw) * Math.min(1, dt * (target > run.jaw ? 4 : 10));
     }
 
     const focusX = run.rigState === 'surface' ? run.boatX : (run.boatX * 0.55 + run.rigX * 0.45);
@@ -2497,14 +2790,16 @@
       const types = run.season.ice ? ['whale', 'walrus'] : ['whale', 'walrus', 'icefloe'];
       const hType = types[Math.floor(Math.random() * types.length)];
       const surfY = getWaterSurfaceY(run.boatX, screenH);
-      const hy = hType === 'icefloe' ? surfY + 6 : surfY + 55 + Math.random() * (screenH * 0.28);
+      const bedTop = seabedLayout(screenH).base - 30;
+      const hy = hType === 'icefloe' ? surfY + 6 : surfY + 50 + Math.random() * Math.max(10, bedTop - surfY - 70);
       run.hazards.push({
         type: hType,
         x: fromLeft ? Math.max(0, run.camX - 180) : Math.min(WORLD_WIDTH, run.camX + screenW + 180),
         y: hy,
         vx: (fromLeft ? 1 : -1) * (105 + Math.random() * 45),
         repelled: false,
-        hit: false
+        hit: false,
+        phase: Math.random() * 6.28
       });
       run.hazardTimer = 11 + Math.random() * 8;
       AudioSys.alarm();
@@ -2530,9 +2825,21 @@
         showToast('📡 Acoustic Pinger repelled hazard!');
       }
 
-      if (!hz.hit && !hz.repelled && run.rigState !== 'surface') {
-        const hitX = Math.abs(hz.x - run.rigX) < 42;
-        const hitY = hz.y >= getWaterSurfaceY(run.boatX, screenH) - 10 && hz.y <= run.rigY + 24;
+      if (!hz.hit && !hz.repelled && !run.autoHaul && run.rigState !== 'surface') {
+        const reach = HAZARD_INFO[hz.type].half;
+        const lineTopX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
+        let hitX, hitY;
+        if (hz.type === 'icefloe') {
+          hitX = Math.abs(hz.x - lineTopX) < reach;
+          hitY = true;
+        } else {
+          // the line runs from the boat down to the rig; check its x at the hazard's depth
+          const surfY = getWaterSurfaceY(lineTopX, screenH);
+          const f = Math.max(0, Math.min(1, (hz.y - surfY) / Math.max(1, run.rigY - surfY)));
+          const lineX = lineTopX + (run.rigX - lineTopX) * f;
+          hitX = Math.abs(hz.x - lineX) < reach;
+          hitY = hz.y >= surfY - 10 && hz.y <= run.rigY + 24;
+        }
         if (hitX && hitY) {
           hz.hit = true;
           const spilled = run.bagOz * 0.45;
@@ -2785,36 +3092,34 @@
     if (run.rigState !== 'surface') {
       const rx = run.rigX - camX;
       const ry = run.rigY;
-      ctx.strokeStyle = run.method === 'clamshell' ? '#bdc3c7' : '#f1c40f';
-      ctx.lineWidth = run.method === 'clamshell' ? 3 : 4;
-      ctx.beginPath();
       const hoseOriginX = s.ice ? sledScreenX : (boatScreenX + 14);
-      ctx.moveTo(hoseOriginX, boatSurfY + 4);
-      ctx.quadraticCurveTo((hoseOriginX + rx) * 0.5 - 18, (boatSurfY + ry) * 0.5 + 20, rx, ry);
-      ctx.stroke();
-
+      const originY = s.ice ? h * 0.30 + 4 : boatSurfY + 4;
       if (run.method === 'clamshell') {
-        ctx.fillStyle = '#e67e22';
-        ctx.strokeStyle = '#111';
+        const topY = ry - 30;
+        ctx.strokeStyle = '#cfd6db';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(rx, ry, 16, 0, Math.PI, false);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(hoseOriginX, originY);
+        ctx.lineTo(rx, topY);
         ctx.stroke();
+        drawClamshell(ctx, rx, ry, run.jaw, run.bagOz > 0);
       } else {
-        ctx.fillStyle = '#1abc9c';
+        const vertical = run.rigState !== 'dredging';
+        const f = run.diverFacing;
+        // the air/suction hose meets the diver's tank
+        const tankX = vertical ? rx : rx - 4 * f;
+        const tankY = vertical ? ry - 20 : ry - 13;
+        ctx.strokeStyle = '#1b1b1b';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.roundRect(rx - 12, ry - 14, 24, 14, 6);
-        ctx.fill();
-        ctx.fillStyle = '#f6c032';
-        ctx.beginPath();
-        ctx.arc(rx + 10, ry - 10, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#8be4ff';
-        ctx.beginPath();
-        ctx.arc(rx + 13, ry - 10, 4, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(hoseOriginX, originY);
+        ctx.quadraticCurveTo((hoseOriginX + tankX) * 0.5 - 18, (originY + tankY) * 0.5 + 24, tankX, tankY);
+        ctx.stroke();
+        ctx.strokeStyle = '#f1c40f';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+        drawDiver(ctx, rx, ry, f, run.waveT, run.diverMoving || vertical, vertical, run.rigState === 'hauling', s.ice);
       }
     }
 
@@ -2853,33 +3158,11 @@
 
     for (const hz of run.hazards) {
       const sx = hz.x - camX;
-      if (sx < -120 || sx > w + 120) continue;
-      ctx.save();
-      ctx.translate(sx, hz.y);
-      if (hz.vx < 0) ctx.scale(-1, 1);
-      if (hz.type === 'whale') {
-        ctx.fillStyle = '#34495e';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 46, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(-40, 0); ctx.lineTo(-62, -16); ctx.lineTo(-56, 0); ctx.lineTo(-62, 16);
-        ctx.closePath(); ctx.fill();
-      } else if (hz.type === 'walrus') {
-        ctx.fillStyle = '#6e4c36';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(18, 4, 4, 12);
-        ctx.fillRect(24, 4, 4, 10);
-      } else {
-        ctx.fillStyle = '#dff9fb';
-        ctx.beginPath();
-        ctx.moveTo(-36, 8); ctx.lineTo(-20, -14); ctx.lineTo(14, -10); ctx.lineTo(36, 8);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
+      if (sx < -140 || sx > w + 140) continue;
+      const dir = hz.vx < 0 ? -1 : 1;
+      if (hz.type === 'whale') drawWhale(ctx, sx, hz.y, dir, run.waveT + hz.phase, hz.repelled);
+      else if (hz.type === 'walrus') drawWalrus(ctx, sx, hz.y, dir, run.waveT + hz.phase);
+      else drawIceFloe(ctx, sx, getWaterSurfaceY(hz.x, h), run.waveT + hz.phase, s.waterTop);
     }
 
     for (const pr of run.pingRings) {
@@ -3015,16 +3298,26 @@
   }
 
   let hudBottom = 90;
+  let bottomReserve = 110;
   function measureHud() {
     const r = document.querySelector('.game-hud').getBoundingClientRect();
     hudBottom = r.bottom;
+    const c = document.querySelector('.controls-left').getBoundingClientRect();
+    bottomReserve = Math.max(70, window.innerHeight - c.top + 8);
+    const L = document.querySelector('.hud-group:not(.right)').getBoundingClientRect();
+    const R = document.querySelector('.hud-group.right').getBoundingClientRect();
+    hudGap = { left: L.right + 10, right: R.left - 10, top: Math.min(L.top, R.top) };
   }
+  let hudGap = { left: 0, right: 0, top: 0 };
 
   function drawSonarMiniMap(w, h) {
-    const mw = Math.min(280, w - 32);
-    const mh = 40;
-    const mx = (w - mw) / 2;
-    const my = hudBottom + 8;
+    // On short screens, tuck the sonar into the gap in the top bar if it fits.
+    const gapW = hudGap.right - hudGap.left;
+    const tucked = h < 560 && gapW >= 180;
+    const mw = tucked ? Math.min(280, gapW) : Math.min(280, w - 32);
+    const mh = tucked ? 34 : 40;
+    const mx = tucked ? hudGap.left + (gapW - mw) / 2 : (w - mw) / 2;
+    const my = tucked ? hudGap.top : hudBottom + 8;
 
     ctx.save();
     ctx.fillStyle = 'rgba(6, 18, 30, 0.86)';
@@ -3082,7 +3375,7 @@
     } catch (e) { console.error(e); }
   }
 
-  function endRun() {
+  function endRun(reason = 'early') {
     if (!run || !gameActive) return;
     gameActive = false;
     clearInputs();
@@ -3090,18 +3383,49 @@
     document.getElementById('pauseModal').classList.remove('open');
     document.getElementById('hazardAlert').style.display = 'none';
     coach.hide();
-    const rankBefore = getRank();
-    const bagOzAtEnd = run.bagOz;
+    settleRun(run, reason);
+  }
 
-    const totalOz = run.bankedOz + run.bagOz * 0.5;
+  // Run-in-progress snapshot, so closing the app mid-run doesn't lose the gold.
+  function saveRunSnapshot() {
+    if (!run) return;
+    state.pendingRun = {
+      claim: run.claim.id, season: run.season.id,
+      bankedOz: +run.bankedOz.toFixed(3), bagOz: +run.bagOz.toFixed(3),
+      nuggetsFound: run.nuggetsFound, monsterFound: run.monsterFound
+    };
+    saveState();
+  }
+
+  function recoverPendingRun() {
+    const p = state.pendingRun;
+    if (!p) return;
+    state.pendingRun = null;
+    if (p.bankedOz + p.bagOz <= 0 && !p.nuggetsFound) { saveState(); return; }
+    const rec = {
+      claim: CLAIMS.find(c => c.id === p.claim) || CLAIMS[0],
+      season: SEASONS.find(x => x.id === p.season) || SEASONS[state.seasonIdx],
+      bankedOz: p.bankedOz, bagOz: p.bagOz,
+      nuggetsFound: p.nuggetsFound || 0, monsterFound: !!p.monsterFound
+    };
+    settleRun(rec, 'recovered');
+  }
+
+  function settleRun(r, reason) {
+    state.pendingRun = null;
+    const rankBefore = getRank();
+    const bagOzAtEnd = r.bagOz;
+    // Only running out the clock with the rig down costs anything (half the bag).
+    const bagShare = reason === 'timeout' ? 0.5 : 1;
+    const totalOz = r.bankedOz + r.bagOz * bagShare;
     const sluiceMult = 1 + state.upgrades.sluice * 0.15;
-    const spotPrice = BASE_SPOT_PRICE * run.season.mult;
+    const spotPrice = BASE_SPOT_PRICE * r.season.mult;
     const goldValue = Math.round(totalOz * spotPrice * sluiceMult);
 
     const c = state.contract;
     let contractBonus = 0;
     if (c.type === 'oz') c.progress = +(c.progress + totalOz).toFixed(2);
-    else c.progress += run.nuggetsFound;
+    else c.progress += r.nuggetsFound;
 
     if (c.progress >= c.target) {
       contractBonus = c.bonus;
@@ -3116,18 +3440,18 @@
 
     const st = state.stats;
     st.runs++;
-    st.nuggets += run.nuggetsFound;
-    if (run.monsterFound) st.monsters++;
+    st.nuggets += r.nuggetsFound;
+    if (r.monsterFound) st.monsters++;
     st.bestPayout = Math.max(st.bestPayout, totalPayout);
     st.bestOz = Math.max(st.bestOz, +totalOz.toFixed(2));
 
     state.log.unshift({
       t: new Date().toISOString(),
-      claim: run.claim.id,
-      season: run.season.id,
+      claim: r.claim.id,
+      season: r.season.id,
       oz: +totalOz.toFixed(2),
-      nuggets: run.nuggetsFound,
-      monster: run.monsterFound,
+      nuggets: r.nuggetsFound,
+      monster: r.monsterFound,
       contract: contractBonus > 0,
       rankUp: getRank().level > rankBefore.level,
       payout: totalPayout
@@ -3142,7 +3466,7 @@
       seasonMsg = `${ns.icon} ${ns.name} arrives — spot price now ${ns.mult.toFixed(2)}×${ns.ice && !state.ownedPermits.includes('winter_ice') ? '. You\'ll need the Ice-Hole Permit (or sit it out in town).' : ''}`;
     } else {
       const left = RUNS_PER_SEASON - state.seasonRuns;
-      seasonMsg = `${left} run${left === 1 ? '' : 's'} left in ${run.season.name}, then ${nextSeason().icon} ${nextSeason().name}`;
+      seasonMsg = `${left} run${left === 1 ? '' : 's'} left in ${r.season.name}, then ${nextSeason().icon} ${nextSeason().name}`;
     }
     saveState();
 
@@ -3152,12 +3476,15 @@
     if (rankedUp) { AudioSys.goldChime(true); setTimeout(() => AudioSys.goldChime(true), 220); }
     document.getElementById('assayRows').innerHTML = `
       ${rankedUp ? `<div class="rankup-banner">🎖️ Promoted to Lvl ${rank.level} ${rank.title}!</div>` : ''}
-      <div class="assay-row"><span>Gold Banked:</span><strong>${run.bankedOz.toFixed(2)} oz</strong></div>
-      ${bagOzAtEnd > 0 ? `<div class="assay-row"><span>Unhauled Bag (half value):</span><strong>${(bagOzAtEnd * 0.5).toFixed(2)} oz</strong></div>` : ''}
-      <div class="assay-row"><span>Nuggets Found:</span><strong>${run.nuggetsFound}</strong></div>
-      <div class="assay-row"><span>${run.season.name} Spot (${run.season.mult.toFixed(2)}×):</span><strong>$${Math.round(spotPrice).toLocaleString()}/oz</strong></div>
+      ${reason === 'recovered' ? `<div class="assay-row note">⚓ Your crew finished last run's haul and sold it while you were away.</div>` : ''}
+      <div class="assay-row"><span>Gold Banked:</span><strong>${r.bankedOz.toFixed(2)} oz</strong></div>
+      ${bagOzAtEnd > 0 ? (bagShare < 1
+        ? `<div class="assay-row"><span>Bag still down at time-out (half):</span><strong>${(bagOzAtEnd * bagShare).toFixed(2)} oz</strong></div>`
+        : `<div class="assay-row"><span>Bag hauled by crew:</span><strong>${bagOzAtEnd.toFixed(2)} oz</strong></div>`) : ''}
+      <div class="assay-row"><span>Nuggets Found:</span><strong>${r.nuggetsFound}</strong></div>
+      <div class="assay-row"><span>${r.season.name} Spot (${r.season.mult.toFixed(2)}×):</span><strong>$${Math.round(spotPrice).toLocaleString()}/oz</strong></div>
       <div class="assay-row"><span>Sluice Recovery Bonus:</span><strong>${Math.round(sluiceMult * 100)}%</strong></div>
-      ${run.monsterFound ? `<div class="assay-row" style="color:#ffe17d;"><span>👑 Monster Nugget:</span><strong>FOUND!</strong></div>` : ''}
+      ${r.monsterFound ? `<div class="assay-row" style="color:#ffe17d;"><span>👑 Monster Nugget:</span><strong>FOUND!</strong></div>` : ''}
       ${contractBonus > 0 ? `<div class="assay-row" style="color:#2ed573;"><span>📜 Contract Bonus:</span><strong>+$${contractBonus.toLocaleString()}</strong></div>` : ''}
       <div class="assay-row total"><span>Total Assay Payout:</span><span>+$${totalPayout.toLocaleString()}</span></div>
       <div class="assay-row muted"><span>Bankroll:</span><span>$${Math.floor(state.bankroll).toLocaleString()}</span></div>
@@ -3174,6 +3501,7 @@
   }
 
   function returnToNome() {
+    if (gameActive && run) saveRunSnapshot();
     gameActive = false;
     paused = false;
     clearInputs();
@@ -3276,14 +3604,30 @@
   }
 
   function openConfirmEnd() {
-    if (!run || !gameActive) return;
+    if (!run || !gameActive || run.autoHaul) return;
     paused = true;
     clearInputs();
     const bag = run.bagOz;
+    const down = run.rigState !== 'surface';
     document.getElementById('confirmEndText').innerHTML =
       `You've banked <b>${run.bankedOz.toFixed(2)} oz</b> with ${Math.ceil(run.timeLeft)}s left.` +
-      (bag > 0 ? `<br>${bag.toFixed(2)} oz still in the bag will only count for half — haul up first to keep it all.` : '');
+      (down ? `<br>Your ${run.method === 'clamshell' ? 'bucket' : 'diver'} hauls up first, so the ${bag.toFixed(2)} oz in the bag comes with you.` : '');
     document.getElementById('confirmEndModal').classList.add('open');
+  }
+
+  // Ending early never loses gold: if the rig is down, haul it up fast, then assay.
+  function requestEndRun() {
+    if (!run || !gameActive) return;
+    document.getElementById('confirmEndModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    paused = false;
+    lastTime = performance.now();
+    if (run.rigState === 'surface') { endRun('early'); return; }
+    run.autoHaul = true;
+    run.rigState = 'hauling';
+    clearInputs();
+    AudioSys.winch();
+    showToast('⬆️ Hauling up, then heading in to assay…');
   }
 
   function closeConfirmEnd() {
@@ -3304,14 +3648,15 @@
   });
   document.getElementById('finishRunBtn').addEventListener('click', openConfirmEnd);
   document.getElementById('keepDredgingBtn').addEventListener('click', closeConfirmEnd);
-  document.getElementById('confirmEndBtn').addEventListener('click', endRun);
+  document.getElementById('confirmEndBtn').addEventListener('click', requestEndRun);
   document.getElementById('muteBtn').addEventListener('click', toggleMute);
   document.getElementById('pauseBtn').addEventListener('click', () => setPaused(true));
   document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && gameActive && !paused) setPaused(true);
+    if (document.hidden && gameActive) { saveRunSnapshot(); if (!paused) setPaused(true); }
   });
-  document.getElementById('quitToNomeBtn').addEventListener('click', returnToNome);
+  window.addEventListener('pagehide', () => { if (gameActive) saveRunSnapshot(); });
+  document.getElementById('quitToNomeBtn').addEventListener('click', requestEndRun);
   document.getElementById('launchAgainBtn').addEventListener('click', (e) => {
     if (e.currentTarget.dataset.blocked) returnToNome();
     else startRun();
@@ -3322,6 +3667,7 @@
   AudioSys.muted = state.muted;
   updateMuteBtn();
   renderHome();
+  recoverPendingRun();
 })();
 </script>
 </body>

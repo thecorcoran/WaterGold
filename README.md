@@ -12,8 +12,11 @@ It works on phones, tablets and computers, needs no install, and saves your prog
 2. **Launch a run.** You have two minutes.
 3. **Find the gold.** It glows on the seabed and shows as yellow marks on the sonar strip at the top.
 4. **Dive.** Steer the diver along the bottom to vacuum gold into the paydirt bag. Watch the air (or heat, in Winter) and bag meters.
-5. **Haul up.** Gold is only banked once the bag reaches the surface. Anything still in the bag when the run ends counts for half.
-6. **Assay.** Your gold sells at the season's spot price, plus any contract bonus.
+5. **Haul up.** Gold is banked once the bag reaches the surface. The bag has a limit, and hazards can spill part of it, so haul up often.
+6. **Head in whenever you like.** Tap 🏁 (or *Head In & Assay* in the pause menu) at any time. If your diver or bucket is down, it hauls up first, so you keep everything. Only a bag that's still down when the clock hits zero counts for half.
+7. **Assay.** Your gold sells at the season's spot price, plus any contract bonus.
+
+If you close the app in the middle of a run, your crew finishes the haul and sells it; you'll see the payout the next time you open the game.
 
 First-time players get short coaching tips during their first run. You can replay them from the Logbook.
 
@@ -25,7 +28,7 @@ First-time players get short coaching tips during their first run. You can repla
 | Dive / haul up | Big button, bottom right | Space or Enter |
 | Pause | ⏸️ | P or Esc |
 | Mute | In the pause menu | M |
-| End run and assay | 🏁 | — |
+| Head in and assay | 🏁, or the pause menu | — |
 
 ### Seasons
 
@@ -68,6 +71,7 @@ The game is served by GitHub Pages from the `main` branch root. The empty `.noje
 
 ## Changelog
 
+- **v1.4** — New art for the diver (animated fins, tank, mask, headlamp, suction nozzle), the clamshell bucket (opening and closing jaws), and the hazards (humpback whale, walrus, ice floe). The seabed now always sits above the on-screen controls on every claim and screen size. Heading in never loses gold: the rig hauls up first, and a run interrupted by closing the app is paid out on return. Hazard hits now follow the actual line from boat to rig.
 - **v1.3** — First-run coaching tips; seasons now turn every three runs (with an option to sit out Winter); floating gold pickup labels; hazard direction banner and edge arrows; Logbook tab with rank ladder, career stats and run history; boats drawn from one shared source for the Yard previews and the game, with winter rig previews.
 - **v1.2** — Reworked home screen and in-run display: clearer tabs and method choices, bag meter, sonar strip under the HUD, confirmation before ending a run, richer payout screen, phone safe-area support.
 - **v1.1** — Initial release.
