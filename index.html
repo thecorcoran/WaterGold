@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Nome Gold Dredger v1.1</title>
+<title>Nome Gold Dredger</title>
 <style>
   :root {
     --bg-deep: #07131e;
@@ -44,8 +44,8 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: 100dvh;
     height: 100vh;
+    height: 100dvh;
     background: linear-gradient(180deg, #091826 0%, #0d2236 100%);
     overflow: hidden;
   }
@@ -55,25 +55,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
+    padding: calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));
     background: linear-gradient(90deg, #0a1929, #132c45);
     border-bottom: 1px solid var(--border-subtle);
     gap: 8px;
-    flex-wrap: wrap;
   }
 
   .brand-block {
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
   .brand-title {
+    white-space: nowrap;
     font-size: 1.08rem;
     font-weight: 800;
     letter-spacing: 0.3px;
     color: var(--gold);
     text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .version-tag {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    vertical-align: middle;
+    margin-left: 2px;
   }
 
   .brand-sub {
@@ -86,7 +95,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    flex-shrink: 0;
   }
 
   .stat-pill {
@@ -135,8 +144,23 @@
   .contract-info {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     min-width: 0;
+    flex: 1;
+  }
+
+  .contract-progress {
+    height: 6px;
+    background: rgba(7, 19, 30, 0.8);
+    border-radius: 4px;
+    overflow: hidden;
+    max-width: 420px;
+  }
+  .contract-progress-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold-bright));
+    transition: width 0.3s;
   }
 
   .contract-buyer {
@@ -148,10 +172,9 @@
   .contract-desc {
     color: var(--text-main);
     font-size: 0.76rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 1.3;
   }
+  .contract-desc strong { color: var(--success); }
 
   .btn-small {
     flex-shrink: 0;
@@ -182,12 +205,14 @@
     border-bottom: 3px solid transparent;
     padding: 11px 6px;
     font-size: 0.82rem;
+    white-space: nowrap;
     font-weight: 800;
     cursor: pointer;
     text-align: center;
     transition: background 0.15s, color 0.15s;
   }
 
+  .tab-btn:hover { color: var(--text-main); }
   .tab-btn.active {
     color: var(--gold-bright);
     background: rgba(246, 192, 50, 0.1);
@@ -199,12 +224,12 @@
     flex: 1;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 12px 14px 24px;
+    padding: 12px calc(14px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
   }
 
   .tab-panel {
     display: none;
-    max-width: 960px;
+    max-width: 1180px;
     margin: 0 auto;
   }
   .tab-panel.active {
@@ -212,7 +237,7 @@
   }
 
   .back-map-btn {
-    display: inline-flex;
+    display: none;
     align-items: center;
     gap: 6px;
     background: #1a3754;
@@ -239,12 +264,13 @@
   #mapCanvas {
     display: block;
     width: 100%;
-    height: 250px;
+    height: clamp(240px, 40vh, 420px);
     cursor: pointer;
     touch-action: manipulation;
   }
 
   .claim-launch-card {
+    position: relative;
     background: var(--bg-card);
     border: 1px solid var(--border-subtle);
     border-radius: 14px;
@@ -262,7 +288,13 @@
     flex-wrap: wrap;
   }
 
+  #selClaimStatus {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
   .claim-title {
+    padding-right: 110px;
     font-size: 1.05rem;
     font-weight: 800;
     color: var(--gold-bright);
@@ -274,6 +306,38 @@
     margin-top: 2px;
   }
 
+  .claim-stats {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .claim-stat {
+    background: rgba(7, 19, 30, 0.7);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+  .claim-stat b { color: var(--text-main); }
+  .claim-stat.spot b { color: var(--gold-bright); }
+
+  .claim-desc {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+
+  .method-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: -4px;
+  }
+
   .method-row {
     display: flex;
     gap: 8px;
@@ -282,7 +346,10 @@
 
   .method-chip {
     flex: 1;
-    min-width: 120px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     background: #0d1e2e;
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
@@ -301,6 +368,12 @@
   .method-chip.locked {
     opacity: 0.5;
   }
+  .method-chip small {
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .method-chip.active small { color: var(--gold); }
 
   .launch-btn {
     width: 100%;
@@ -322,6 +395,13 @@
     color: #7c93a8;
     box-shadow: none;
     cursor: not-allowed;
+  }
+  .launch-btn.goto {
+    background: #1d4061;
+    color: var(--gold-bright);
+    border: 1px solid var(--gold);
+    box-shadow: none;
+    font-size: 0.88rem;
   }
 
   /* Grids for Upgrades, Claims, Yard */
@@ -409,6 +489,28 @@
     opacity: 0.45;
     cursor: not-allowed;
   }
+  .action-btn.equip:disabled { opacity: 1; cursor: default; }
+  .action-btn.short:disabled {
+    opacity: 1;
+    background: #172a3d;
+    border-color: rgba(148, 195, 235, 0.2);
+    color: var(--text-muted);
+  }
+  .action-btn.danger {
+    background: linear-gradient(180deg, #ff6b6b, #c0392b);
+    border-color: #ffb8b8;
+    color: #fff;
+  }
+  .section-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin: -4px 0 8px;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: 2px;
+  }
 
   .svg-preview-box {
     width: 100%;
@@ -446,15 +548,21 @@
   /* Top HUD */
   .game-hud {
     position: fixed;
-    top: 8px;
-    left: 8px;
-    right: 8px;
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 8px;
-    pointer-events: none;
-    z-index: 10;
   }
 
   .hud-group {
@@ -464,6 +572,22 @@
     align-items: center;
     pointer-events: auto;
   }
+  .hud-group.right { flex-wrap: nowrap; flex-shrink: 0; }
+
+  .hud-sub {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: rgba(238, 246, 255, 0.85);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    padding-left: 2px;
+  }
+
+  .hud-pill.timer { font-variant-numeric: tabular-nums; }
+  .hud-pill.timer.low {
+    border-color: var(--danger);
+    color: #ffb3ba;
+  }
+  .hud-pill .meter-wrap { width: 52px; }
 
   .hud-pill {
     background: rgba(8, 20, 32, 0.84);
@@ -508,7 +632,7 @@
   }
 
   .meter-wrap {
-    width: 68px;
+    width: 60px;
     height: 8px;
     background: #0a1622;
     border-radius: 4px;
@@ -521,12 +645,22 @@
     background: #2ed573;
     transition: width 0.1s linear;
   }
+  .meter-fill.bag { background: var(--gold); width: 0; }
+  .hud-pill.full {
+    border-color: var(--gold);
+    animation: bagPulse 0.8s infinite alternate;
+  }
+  @keyframes bagPulse { from { box-shadow: 0 0 0 0 rgba(246,192,50,0); } to { box-shadow: 0 0 0 3px rgba(246,192,50,0.35); } }
+  .hud-btn {
+    min-width: 36px;
+    min-height: 32px;
+  }
 
   /* Compact Flashing Hazard Warning */
   #hazardAlert {
     display: none;
     position: fixed;
-    top: 58px;
+    top: 110px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(220, 38, 38, 0.92);
@@ -543,6 +677,10 @@
     white-space: nowrap;
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    #hazardAlert, .hud-pill.full { animation: none; }
+  }
+
   @keyframes hazardFlash {
     from { opacity: 0.75; transform: translateX(-50%) scale(0.97); }
     to { opacity: 1; transform: translateX(-50%) scale(1.04); }
@@ -551,8 +689,8 @@
   /* Separated Mobile Controls (Lifted bottom: 24px) */
   .controls-left {
     position: fixed;
-    bottom: 24px;
-    left: 16px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    left: calc(16px + env(safe-area-inset-left));
     display: flex;
     gap: 12px;
     z-index: 20;
@@ -560,8 +698,8 @@
 
   .controls-right {
     position: fixed;
-    bottom: 24px;
-    right: 16px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    right: calc(16px + env(safe-area-inset-right));
     z-index: 20;
   }
 
@@ -619,6 +757,9 @@
   .ctrl-action:active {
     transform: scale(0.95);
   }
+  .ctrl-action.busy {
+    opacity: 0.7;
+  }
 
   /* Modals */
   .modal-backdrop {
@@ -672,6 +813,41 @@
     align-items: center;
   }
 
+  .assay-row.muted { font-size: 0.76rem; color: var(--text-muted); }
+  .assay-row.note { font-size: 0.74rem; color: var(--text-muted); justify-content: center; text-align: center; }
+
+  .rankup-banner {
+    text-align: center;
+    background: linear-gradient(90deg, rgba(246,192,50,0.05), rgba(246,192,50,0.25), rgba(246,192,50,0.05));
+    border: 1px solid rgba(246,192,50,0.5);
+    border-radius: 10px;
+    padding: 8px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    font-size: 0.9rem;
+  }
+
+  .modal-hint {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.45;
+  }
+  .touch-hint { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .kbd-hint { display: none; }
+    .touch-hint { display: inline; }
+  }
+  .modal-hint kbd {
+    background: #0a1622;
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 0 5px;
+    font-family: inherit;
+    font-size: 0.74rem;
+    color: var(--text-main);
+  }
+
   .assay-row.total {
     border-top: 1px solid var(--border-subtle);
     padding-top: 8px;
@@ -689,7 +865,9 @@
 
   .toast-msg {
     position: fixed;
-    bottom: 96px;
+    bottom: calc(100px + env(safe-area-inset-bottom));
+    max-width: calc(100% - 32px);
+    text-align: center;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(15, 36, 56, 0.95);
@@ -708,9 +886,24 @@
 
   @media (max-width: 520px) {
     .brand-title { font-size: 0.96rem; }
+    .version-tag { display: none; }
+    .season-name { display: none; }
+    .tab-btn { font-size: 0.76rem; padding: 11px 2px; }
     .ctrl-btn { width: 54px; height: 54px; font-size: 1.3rem; }
     .ctrl-action { min-width: 104px; height: 54px; font-size: 0.84rem; }
-    #mapCanvas { height: 220px; }
+    .hud-pill { padding: 4px 7px; font-size: 0.7rem; }
+    .hud-pill .meter-wrap { width: 40px; }
+    .hud-btn .btn-label { display: none; }
+  }
+
+  @media (min-width: 900px) {
+    .home-columns {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    .home-columns .map-card { margin-bottom: 0; }
   }
 </style>
 </head>
@@ -721,13 +914,13 @@
   <div class="top-header">
     <div class="brand-block">
       <div>
-        <div class="brand-title">⚓ Nome Gold Dredger v1.1</div>
+        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.2</span></div>
         <div class="brand-sub" id="rankLabel">Lvl 1 Greenhorn • 0.00 oz</div>
       </div>
     </div>
     <div class="header-stats">
       <div class="stat-pill gold" id="bankrollPill">$0</div>
-      <button class="season-btn" id="seasonCycleBtn" title="Switch Bering Sea Season">☀️ Summer (0.85×)</button>
+      <button class="season-btn" id="seasonCycleBtn" title="Switch Bering Sea season (changes spot price)" aria-label="Switch season">☀️ Summer (0.85×)</button>
     </div>
   </div>
 
@@ -736,34 +929,39 @@
     <div class="contract-info">
       <div class="contract-buyer" id="contractBuyer">Nome Assay Office</div>
       <div class="contract-desc" id="contractDesc">Deliver 1.50 oz gold for +$1,200 bonus</div>
+      <div class="contract-progress"><div class="contract-progress-fill" id="contractFill"></div></div>
     </div>
     <button class="btn-small" id="newContractBtn">↻ New Order</button>
   </div>
 
   <!-- Pinned 3-Column Tab Bar -->
-  <div class="tab-bar">
-    <button class="tab-btn active" data-tab="tabMap">🗺️ Nome Map</button>
-    <button class="tab-btn" data-tab="tabClaims">📜 Claims &amp; Permits</button>
-    <button class="tab-btn" data-tab="tabYard">⚓ Dredge Yard</button>
+  <div class="tab-bar" role="tablist">
+    <button class="tab-btn active" data-tab="tabMap" role="tab" aria-selected="true">🗺️ Map</button>
+    <button class="tab-btn" data-tab="tabClaims" role="tab" aria-selected="false">🔧 Outfitter</button>
+    <button class="tab-btn" data-tab="tabYard" role="tab" aria-selected="false">⚓ Dredge Yard</button>
   </div>
 
   <!-- Scrollable Tab Content -->
   <div class="tab-content-wrap">
     <!-- TAB 1: NOME MAP -->
     <div class="tab-panel active" id="tabMap">
+      <div class="home-columns">
       <div class="map-card">
-        <canvas id="mapCanvas"></canvas>
+        <canvas id="mapCanvas" aria-label="Map of claims off Nome. Tap a claim to select it."></canvas>
       </div>
       <div class="claim-launch-card">
         <div class="claim-header-row">
           <div>
             <div class="claim-title" id="selClaimName">Nome Beach Shallows</div>
-            <div class="claim-meta" id="selClaimMeta">Depth: 24 ft • Richness: 1.0× • Spot Price: $1,950/oz</div>
+            <div class="claim-stats" id="selClaimMeta"></div>
           </div>
           <div class="stat-pill" id="selClaimStatus">Owned Lease</div>
         </div>
+        <div class="claim-desc" id="selClaimDesc"></div>
+        <div class="method-label">Dredging method</div>
         <div class="method-row" id="methodSelector"></div>
         <button class="launch-btn" id="launchRunBtn">⚓ LAUNCH DREDGE RUN</button>
+      </div>
       </div>
     </div>
 
@@ -771,6 +969,7 @@
     <div class="tab-panel" id="tabClaims">
       <button class="back-map-btn" data-back="tabMap">← Back to Nome Map</button>
       <div class="section-title">🔧 Dredge Upgrades</div>
+      <div class="section-sub">Each level carries over to every hull and claim.</div>
       <div class="card-grid" id="upgradesGrid"></div>
 
       <div class="section-title">📜 Dredging Permits &amp; Gear</div>
@@ -783,10 +982,12 @@
     <!-- TAB 3: DREDGE YARD -->
     <div class="tab-panel" id="tabYard">
       <button class="back-map-btn" data-back="tabMap">← Back to Nome Map</button>
-      <div class="section-title">🚢 Dredge Hulls (Live Preview in Your Paint)</div>
+      <div class="section-title">🚢 Dredge Hulls</div>
+      <div class="section-sub">Previews show your current paint. Bigger hulls move faster and carry more paydirt.</div>
       <div class="card-grid" id="hullsGrid"></div>
 
-      <div class="section-title">🎨 Paint Liveries (Live Preview on Your Hull)</div>
+      <div class="section-title">🎨 Paint Liveries</div>
+      <div class="section-sub">Shown on your active hull.</div>
       <div class="card-grid" id="paintsGrid"></div>
     </div>
   </div>
@@ -797,25 +998,29 @@
   <canvas id="gameCanvas"></canvas>
 
   <div class="game-hud">
-    <div class="hud-group">
-      <div class="hud-pill" id="hudClaim">Nome Beach • Summer</div>
-      <div class="hud-pill gold" id="hudGold">🪙 0.00 oz</div>
-      <div class="hud-pill" id="hudAirWrap">
-        <span id="hudAirLabel">Air</span>
-        <div class="meter-wrap"><div class="meter-fill" id="hudAirFill"></div></div>
+    <div class="hud-row">
+      <div class="hud-group">
+        <div class="hud-pill gold" id="hudGold" title="Gold banked in the sluice this run">🪙 0.00 oz</div>
+        <div class="hud-pill" id="hudBagWrap" title="Paydirt bag — haul up to bank it">
+          <span>🎒</span>
+          <div class="meter-wrap"><div class="meter-fill bag" id="hudBagFill"></div></div>
+        </div>
+        <div class="hud-pill" id="hudAirWrap">
+          <span id="hudAirLabel">Air</span>
+          <div class="meter-wrap"><div class="meter-fill" id="hudAirFill"></div></div>
+        </div>
+        <div class="hud-pill contract-pill" id="hudContract">📜 0.00/1.50 oz</div>
       </div>
-      <div class="hud-pill" id="hudWind">💨 6 kt →</div>
-      <div class="hud-pill contract-pill" id="hudContract">📜 0.00/1.50 oz</div>
+      <div class="hud-group right">
+        <div class="hud-pill timer" id="hudTimer">⏱ 02:00</div>
+        <button class="hud-btn finish" id="finishRunBtn" aria-label="End run and assay">🏁<span class="btn-label"> Assay</span></button>
+        <button class="hud-btn" id="pauseBtn" aria-label="Pause">⏸️</button>
+      </div>
     </div>
-    <div class="hud-group">
-      <div class="hud-pill" id="hudTimer">⏱ 02:00</div>
-      <button class="hud-btn finish" id="finishRunBtn">🏁 Assay</button>
-      <button class="hud-btn" id="muteBtn">🔊</button>
-      <button class="hud-btn" id="pauseBtn">⏸</button>
-    </div>
+    <div class="hud-sub" id="hudSub">Nome Beach • Summer • 💨 6 kt →</div>
   </div>
 
-  <div id="hazardAlert">⚠️ MARINE HAZARD! HAUL UP!</div>
+  <div id="hazardAlert" role="alert">⚠️ MARINE HAZARD! HAUL UP!</div>
 
   <!-- Separated Mobile Controls -->
   <div class="controls-left">
@@ -823,21 +1028,36 @@
     <button class="ctrl-btn" id="btnRight" aria-label="Steer Right">▶</button>
   </div>
   <div class="controls-right">
-    <button class="ctrl-action" id="btnAction">⬇️ DIVE</button>
+    <button class="ctrl-action" id="btnAction" aria-label="Dive or haul up">⬇️ DIVE</button>
   </div>
 </div>
 
 <!-- PAUSE MODAL -->
 <div class="modal-backdrop" id="pauseModal">
   <div class="modal-box">
-    <div class="modal-title">⏸ Run Paused</div>
-    <div class="item-desc" style="text-align:center;">
-      Steer: ◀ / ▶ or A / D • Dive / Haul: Space / Enter / Button<br>
-      Haul up before whales, walruses, or ice floes strike your line!
+    <div class="modal-title">⏸️ Run Paused</div>
+    <div class="modal-hint">
+      <span class="kbd-hint">Steer with <kbd>◀</kbd> <kbd>▶</kbd> or <kbd>A</kbd> <kbd>D</kbd> &nbsp;•&nbsp; Dive / haul with <kbd>Space</kbd><br>
+      Pause <kbd>P</kbd> &nbsp;•&nbsp; Mute <kbd>M</kbd><br></span>
+      <span class="touch-hint">Steer with ◀ ▶ or tap either side of the screen. The big button dives and hauls.<br></span>
+      Haul up before whales, walruses, or ice floes strike your line.
     </div>
     <div class="modal-actions">
       <button class="action-btn equip" id="resumeBtn">▶ Resume</button>
-      <button class="action-btn" id="quitToNomeBtn">🗺️ Return to Nome</button>
+      <button class="action-btn" id="muteBtn">🔊 Sound On</button>
+    </div>
+    <button class="action-btn" id="quitToNomeBtn">🗺️ Abandon Run (no payout)</button>
+  </div>
+</div>
+
+<!-- END-RUN CONFIRM MODAL -->
+<div class="modal-backdrop" id="confirmEndModal">
+  <div class="modal-box">
+    <div class="modal-title">🏁 Head In to Assay?</div>
+    <div class="modal-hint" id="confirmEndText">This ends the run now.</div>
+    <div class="modal-actions">
+      <button class="action-btn" id="keepDredgingBtn">↩ Keep Dredging</button>
+      <button class="action-btn equip" id="confirmEndBtn">⚖️ Assay Now</button>
     </div>
   </div>
 </div>
@@ -854,7 +1074,7 @@
   </div>
 </div>
 
-<div class="toast-msg" id="toastMsg"></div>
+<div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -934,6 +1154,12 @@
     { id: 'tundra_green', name: 'Seward Pine', cost: 2400, primary: '#27ae60', secondary: '#1e3799', trim: '#f5cd79' },
     { id: 'stealth_black', name: 'Midnight Icebreaker', cost: 3600, primary: '#2f3640', secondary: '#e84118', trim: '#fbc531' }
   ];
+
+  const METHOD_LABELS = {
+    suction: { icon: '🤿', label: 'Suction', sub: 'Steer a diver along the bed' },
+    clamshell: { icon: '🏗️', label: 'Clamshell', sub: 'One wide scoop per drop' },
+    winter_ice: { icon: '❄️', label: 'Ice-Hole', sub: 'Dive through the ice' }
+  };
 
   const BUYERS = ['Nome Assay Office', 'Anchorage Bullion', 'Fairbanks Refinery', 'Bering Gold Exchange'];
 
@@ -1119,14 +1345,15 @@
     const season = SEASONS[state.seasonIdx];
     document.getElementById('rankLabel').textContent = `Lvl ${rank.level} ${rank.title} • ${state.careerOz.toFixed(2)} oz`;
     document.getElementById('bankrollPill').textContent = `$${Math.floor(state.bankroll).toLocaleString()}`;
-    document.getElementById('seasonCycleBtn').textContent = `${season.icon} ${season.name} (${season.mult.toFixed(2)}×)`;
+    document.getElementById('seasonCycleBtn').innerHTML = `${season.icon} <span class="season-name">${season.name} </span>(${season.mult.toFixed(2)}×)`;
 
     const c = state.contract;
-    document.getElementById('contractBuyer').textContent = `📜 ${c.buyer} Contract`;
+    document.getElementById('contractBuyer').textContent = `📜 ${c.buyer}`;
     const cText = c.type === 'oz'
-      ? `Deliver ${c.target.toFixed(2)} oz gold (${c.progress.toFixed(2)}/${c.target.toFixed(2)}) for +$${c.bonus.toLocaleString()} bonus`
-      : `Deliver ${c.target} chunky nuggets (${c.progress}/${c.target}) for +$${c.bonus.toLocaleString()} bonus`;
-    document.getElementById('contractDesc').textContent = cText;
+      ? `Deliver ${c.target.toFixed(2)} oz gold — ${c.progress.toFixed(2)} so far · <strong>+$${c.bonus.toLocaleString()}</strong>`
+      : `Deliver ${c.target} chunky nuggets — ${c.progress} so far · <strong>+$${c.bonus.toLocaleString()}</strong>`;
+    document.getElementById('contractDesc').innerHTML = cText;
+    document.getElementById('contractFill').style.width = Math.min(100, (c.progress / c.target) * 100) + '%';
 
     renderMap();
     renderSelectedClaimCard();
@@ -1217,28 +1444,51 @@
     mapCtx.font = 'bold 9px sans-serif';
     mapCtx.fillText('N', cx - 3, cy - 18);
 
+    const rankLvl = getRank().level;
+    const fontPx = w < 420 ? 11 : 12;
     CLAIMS.forEach((claim) => {
       const px = w * claim.mapX;
       const py = h * claim.mapY;
       const owned = state.ownedClaims.includes(claim.id);
       const selected = state.selectedClaim === claim.id;
+      const rankLocked = !owned && rankLvl < claim.reqRank;
+
+      if (selected) {
+        const glow = mapCtx.createRadialGradient(px, py, 2, px, py, 30);
+        glow.addColorStop(0, 'rgba(246, 192, 50, 0.45)');
+        glow.addColorStop(1, 'rgba(246, 192, 50, 0)');
+        mapCtx.fillStyle = glow;
+        mapCtx.beginPath();
+        mapCtx.arc(px, py, 30, 0, Math.PI * 2);
+        mapCtx.fill();
+      }
 
       mapCtx.save();
       mapCtx.strokeStyle = selected ? '#ffe17d' : (owned ? '#2ed573' : 'rgba(255,255,255,0.4)');
       mapCtx.lineWidth = selected ? 2.4 : 1.4;
-      mapCtx.setLineDash([4, 3]);
-      mapCtx.strokeRect(px - 18, py - 10, 36, 20);
+      mapCtx.setLineDash(owned ? [] : [4, 3]);
+      mapCtx.beginPath();
+      mapCtx.arc(px, py, 13, 0, Math.PI * 2);
+      mapCtx.stroke();
       mapCtx.restore();
 
-      mapCtx.fillStyle = selected ? '#f6c032' : (owned ? '#2ed573' : '#7f8c8d');
+      mapCtx.fillStyle = selected ? '#f6c032' : (owned ? '#2ed573' : (rankLocked ? '#55626d' : '#9aa9b5'));
       mapCtx.beginPath();
-      mapCtx.arc(px, py, selected ? 6 : 4.5, 0, Math.PI * 2);
+      mapCtx.arc(px, py, selected ? 7 : 5.5, 0, Math.PI * 2);
       mapCtx.fill();
 
-      mapCtx.fillStyle = selected ? '#ffe17d' : '#e0eefc';
-      mapCtx.font = selected ? 'bold 10px sans-serif' : '10px sans-serif';
       mapCtx.textAlign = 'center';
-      mapCtx.fillText(claim.name.split(' ')[0] + (owned ? '' : ' 🔒'), px, py + 21);
+      mapCtx.shadowColor = 'rgba(0,0,0,0.85)';
+      mapCtx.shadowBlur = 3;
+      mapCtx.fillStyle = selected ? '#ffe17d' : '#e0eefc';
+      mapCtx.font = `${selected ? 'bold ' : ''}${fontPx}px sans-serif`;
+      mapCtx.fillText(claim.name.split(' ')[0], px, py + 27);
+      if (!owned) {
+        mapCtx.font = `${fontPx - 2}px sans-serif`;
+        mapCtx.fillStyle = rankLocked ? 'rgba(255,255,255,0.5)' : '#9bf5be';
+        mapCtx.fillText(rankLocked ? `🔒 Lvl ${claim.reqRank}` : `$${(claim.cost / 1000).toFixed(1)}k lease`, px, py + 27 + fontPx);
+      }
+      mapCtx.shadowBlur = 0;
       mapCtx.textAlign = 'left';
     });
 
@@ -1247,18 +1497,19 @@
 
   mapCanvas.addEventListener('click', (e) => {
     const rect = mapCanvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    let closest = null, bestD = 0.14;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let closest = null, bestD = 48;
     for (const c of CLAIMS) {
-      const d = Math.hypot(c.mapX - x, c.mapY - y);
+      const d = Math.hypot(c.mapX * rect.width - x, c.mapY * rect.height - y);
       if (d < bestD) { bestD = d; closest = c; }
     }
-    if (closest) {
+    if (closest && closest.id !== state.selectedClaim) {
       state.selectedClaim = closest.id;
       saveState();
       renderMap();
       renderSelectedClaimCard();
+      AudioSys.tone(520, 0.06, 'triangle', 0.04);
     }
   });
 
@@ -1269,20 +1520,36 @@
     const spot = Math.round(BASE_SPOT_PRICE * season.mult);
 
     document.getElementById('selClaimName').textContent = claim.name;
-    document.getElementById('selClaimMeta').textContent =
-      `Depth: ${claim.depthFt} ft • Richness: ${claim.richness}× • ${season.name} Spot: $${spot.toLocaleString()}/oz`;
-    document.getElementById('selClaimStatus').textContent = owned ? '✅ Owned Lease' : `🔒 Lease: $${claim.cost.toLocaleString()} (Lvl ${claim.reqRank})`;
+    document.getElementById('selClaimMeta').innerHTML =
+      `<span class="claim-stat">Depth <b>${claim.depthFt} ft</b></span>` +
+      `<span class="claim-stat">Richness <b>${claim.richness}×</b></span>` +
+      `<span class="claim-stat spot">${season.icon} Spot <b>$${spot.toLocaleString()}/oz</b></span>`;
+    document.getElementById('selClaimDesc').textContent = claim.desc;
+    document.getElementById('selClaimStatus').textContent = owned ? '✅ Owned' : `🔒 $${claim.cost.toLocaleString()} · Lvl ${claim.reqRank}`;
 
     const mWrap = document.getElementById('methodSelector');
     mWrap.innerHTML = '';
     PERMITS.forEach(p => {
+      const meta = METHOD_LABELS[p.id];
       const hasPermit = state.ownedPermits.includes(p.id);
+      const isIceMethod = p.id === 'winter_ice';
+      const usable = hasPermit && (season.ice ? isIceMethod : !isIceMethod);
+      const isActive = season.ice ? isIceMethod : state.selectedMethod === p.id;
+      let sub = meta.sub;
+      if (!hasPermit) sub = `🔒 $${p.cost.toLocaleString()} permit`;
+      else if (season.ice && !isIceMethod) sub = 'Open water only';
+      else if (!season.ice && isIceMethod) sub = 'Winter only';
       const btn = document.createElement('button');
-      btn.className = 'method-chip' + (state.selectedMethod === p.id ? ' active' : '') + (!hasPermit ? ' locked' : '');
-      btn.innerHTML = `${p.id === 'suction' ? '🤿' : p.id === 'clamshell' ? '🏗️' : '❄️'} ${p.name.split(' ')[0]} ${hasPermit ? '' : '🔒'}`;
+      btn.className = 'method-chip' + (isActive && hasPermit ? ' active' : '') + (!usable ? ' locked' : '');
+      btn.setAttribute('aria-pressed', isActive && hasPermit ? 'true' : 'false');
+      btn.innerHTML = `<span>${meta.icon} ${meta.label}</span><small>${sub}</small>`;
       btn.onclick = () => {
         if (!hasPermit) {
-          showToast(`Buy ${p.name} in Claims & Permits!`);
+          showToast(`Buy the ${p.name} in the Outfitter`);
+          return;
+        }
+        if (!usable) {
+          showToast(isIceMethod ? 'Ice-hole dives are Winter only' : 'Sea ice is in — use the Ice-Hole rig');
           return;
         }
         state.selectedMethod = p.id;
@@ -1293,16 +1560,30 @@
     });
 
     const launchBtn = document.getElementById('launchRunBtn');
+    launchBtn.classList.remove('goto');
+    launchBtn.disabled = false;
+    launchBtn.dataset.mode = 'launch';
     if (!owned) {
-      launchBtn.disabled = true;
-      launchBtn.textContent = '🔒 LEASE THIS CLAIM IN CLAIMS & PERMITS';
+      const rankLocked = getRank().level < claim.reqRank;
+      if (rankLocked) {
+        launchBtn.disabled = true;
+        launchBtn.textContent = `🔒 Reach Lvl ${claim.reqRank} to lease this claim`;
+      } else {
+        launchBtn.classList.add('goto');
+        launchBtn.dataset.mode = 'gotoClaims';
+        launchBtn.textContent = `📜 Lease this claim — $${claim.cost.toLocaleString()} →`;
+      }
     } else if (season.ice && !state.ownedPermits.includes('winter_ice')) {
-      launchBtn.disabled = true;
-      launchBtn.textContent = '❄️ BUY WINTER ICE-HOLE PERMIT TO DREDGE IN WINTER';
+      launchBtn.classList.add('goto');
+      launchBtn.dataset.mode = 'gotoClaims';
+      launchBtn.textContent = '❄️ Get the Winter Ice-Hole Permit →';
     } else {
-      launchBtn.disabled = false;
       launchBtn.textContent = season.ice ? '❄️ LAUNCH WINTER ICE-HOLE DIVE' : '⚓ LAUNCH DREDGE RUN';
     }
+  }
+
+  function shortBtn(cost) {
+    return `Need $${Math.ceil(cost - state.bankroll).toLocaleString()} more`;
   }
 
   function renderClaimsAndUpgrades() {
@@ -1324,8 +1605,8 @@
           <div class="item-desc">${u.desc}</div>
           <div class="lvl-bar">${pips}</div>
         </div>
-        <button class="action-btn ${maxed ? '' : 'buy'}" ${maxed || state.bankroll < cost ? 'disabled' : ''}>
-          ${maxed ? 'MAXED OUT' : `Upgrade • $${cost.toLocaleString()}`}
+        <button class="action-btn ${maxed ? '' : 'buy'} ${!maxed && state.bankroll < cost ? 'short' : ''}" ${maxed || state.bankroll < cost ? 'disabled' : ''}>
+          ${maxed ? 'MAXED OUT' : (state.bankroll < cost ? `$${cost.toLocaleString()} · ${shortBtn(cost)}` : `Upgrade • $${cost.toLocaleString()}`)}
         </button>
       `;
       card.querySelector('button').onclick = () => {
@@ -1350,8 +1631,8 @@
           <div class="item-title">${p.name}</div>
           <div class="item-desc">${p.desc}</div>
         </div>
-        <button class="action-btn ${owned ? '' : 'buy'}" ${owned || state.bankroll < p.cost ? 'disabled' : ''}>
-          ${owned ? '✅ Permit Owned' : `Buy Permit • $${p.cost.toLocaleString()}`}
+        <button class="action-btn ${owned ? '' : 'buy'} ${!owned && state.bankroll < p.cost ? 'short' : ''}" ${owned || state.bankroll < p.cost ? 'disabled' : ''}>
+          ${owned ? '✅ Permit Owned' : (state.bankroll < p.cost ? `$${p.cost.toLocaleString()} · ${shortBtn(p.cost)}` : `Buy Permit • $${p.cost.toLocaleString()}`)}
         </button>
       `;
       card.querySelector('button').onclick = () => {
@@ -1378,8 +1659,8 @@
           <div class="item-title">${c.name}</div>
           <div class="item-desc">${c.desc}<br>Depth: ${c.depthFt} ft • Richness: ${c.richness}× • Req: Lvl ${c.reqRank}</div>
         </div>
-        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && (lockedRank || state.bankroll < c.cost)) ? 'disabled' : ''}>
-          ${owned ? (state.selectedClaim === c.id ? '✅ Selected' : 'Select Claim') : (lockedRank ? `Requires Rank Lvl ${c.reqRank}` : `Lease • $${c.cost.toLocaleString()}`)}
+        <button class="action-btn ${owned ? 'equip' : 'buy'} ${(!owned && (lockedRank || state.bankroll < c.cost)) ? 'short' : ''}" ${(!owned && (lockedRank || state.bankroll < c.cost)) ? 'disabled' : ''}>
+          ${owned ? (state.selectedClaim === c.id ? '✅ Selected' : 'Select Claim') : (lockedRank ? `🔒 Requires Rank Lvl ${c.reqRank}` : (state.bankroll < c.cost ? `$${c.cost.toLocaleString()} · ${shortBtn(c.cost)}` : `Lease • $${c.cost.toLocaleString()}`))}
         </button>
       `;
       card.querySelector('button').onclick = () => {
@@ -1415,8 +1696,8 @@
           <div class="item-title">${h.name}</div>
           <div class="item-desc">${h.desc}<br><span style="color:#8be4ff;font-weight:700;">❄️ Winter Rig: ${h.winterRig}</span></div>
         </div>
-        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && state.bankroll < h.cost) ? 'disabled' : ''}>
-          ${equipped ? '✅ Active Dredge' : (owned ? 'Equip Hull' : `Buy • $${h.cost.toLocaleString()}`)}
+        <button class="action-btn ${owned ? 'equip' : 'buy'} ${(!owned && state.bankroll < h.cost) ? 'short' : ''}" ${(!owned && state.bankroll < h.cost) || equipped ? 'disabled' : ''}>
+          ${equipped ? '✅ Active Dredge' : (owned ? 'Equip Hull' : (state.bankroll < h.cost ? `$${h.cost.toLocaleString()} · ${shortBtn(h.cost)}` : `Buy • $${h.cost.toLocaleString()}`))}
         </button>
       `;
       card.querySelector('button').onclick = () => {
@@ -1446,8 +1727,8 @@
       card.innerHTML = `
         <div class="svg-preview-box">${buildHullSVG(state.selectedHull, p)}</div>
         <div class="item-title">${p.name}</div>
-        <button class="action-btn ${owned ? 'equip' : 'buy'}" ${(!owned && state.bankroll < p.cost) ? 'disabled' : ''}>
-          ${equipped ? '✅ Active Livery' : (owned ? 'Apply Paint' : `Buy • $${p.cost.toLocaleString()}`)}
+        <button class="action-btn ${owned ? 'equip' : 'buy'} ${(!owned && state.bankroll < p.cost) ? 'short' : ''}" ${(!owned && state.bankroll < p.cost) || equipped ? 'disabled' : ''}>
+          ${equipped ? '✅ Active Livery' : (owned ? 'Apply Paint' : (state.bankroll < p.cost ? `$${p.cost.toLocaleString()} · ${shortBtn(p.cost)}` : `Buy • $${p.cost.toLocaleString()}`))}
         </button>
       `;
       card.querySelector('button').onclick = () => {
@@ -1469,8 +1750,12 @@
   }
 
   function switchTab(tabId) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tabId);
+      b.setAttribute('aria-selected', b.dataset.tab === tabId ? 'true' : 'false');
+    });
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+    document.querySelector('.tab-content-wrap').scrollTop = 0;
     if (tabId === 'tabMap') setTimeout(renderMap, 20);
   }
 
@@ -1590,7 +1875,9 @@
     document.getElementById('gameScreen').style.display = 'block';
     document.getElementById('assayModal').classList.remove('open');
     document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('confirmEndModal').classList.remove('open');
     document.getElementById('hazardAlert').style.display = 'none';
+    for (const k in _textCache) delete _textCache[k];
 
     gameActive = true;
     paused = false;
@@ -1822,7 +2109,9 @@
       if (hz.x < -300 || hz.x > WORLD_WIDTH + 300) run.hazards.splice(i, 1);
     }
 
-    document.getElementById('hazardAlert').style.display = anyWarning ? 'block' : 'none';
+    const alertEl = document.getElementById('hazardAlert');
+    if (anyWarning) alertEl.style.top = (hudBottom + 58) + 'px';
+    alertEl.style.display = anyWarning ? 'block' : 'none';
 
     for (let i = run.particles.length - 1; i >= 0; i--) {
       const p = run.particles[i];
@@ -1870,37 +2159,51 @@
   function updateHUD() {
     if (!run) return;
     const totalOz = run.bankedOz + run.bagOz;
-    document.getElementById('hudClaim').textContent = `${run.claim.name.split(' ')[0]} • ${run.season.icon} ${run.season.name}`;
-    document.getElementById('hudGold').textContent = `🪙 ${run.bankedOz.toFixed(2)} oz (+${run.bagOz.toFixed(2)})`;
+    const wDir = run.wind >= 0 ? '→' : '←';
+    const windTxt = `${run.season.ice ? '❄️' : '💨'} ${Math.abs(Math.round(run.wind))} kt ${wDir}`;
+    setText('hudSub', `${run.claim.name} • ${run.season.icon} ${run.season.name} • ${windTxt}`);
+    setText('hudGold', `🪙 ${run.bankedOz.toFixed(2)} oz`);
+
+    const bagPct = Math.max(0, Math.min(100, (run.bagOz / run.bagCap) * 100));
+    document.getElementById('hudBagFill').style.width = bagPct + '%';
+    document.getElementById('hudBagWrap').classList.toggle('full', bagPct >= 99.5 && run.rigState !== 'surface');
+    document.getElementById('hudBagWrap').title = `Paydirt bag: ${run.bagOz.toFixed(2)} / ${run.bagCap.toFixed(2)} oz — haul up to bank it`;
 
     const airPct = Math.max(0, Math.min(100, (run.air / run.maxAir) * 100));
+    document.getElementById('hudAirWrap').title = run.season.ice ? 'Diver heat' : 'Diver air';
     const fill = document.getElementById('hudAirFill');
     fill.style.width = airPct + '%';
     fill.style.background = airPct > 35 ? '#2ed573' : (airPct > 15 ? '#f6c032' : '#ff4757');
-    document.getElementById('hudAirLabel').textContent = run.season.ice ? 'Heat' : 'Air';
-
-    const wDir = run.wind >= 0 ? '→' : '←';
-    document.getElementById('hudWind').textContent = run.season.ice ? `❄️ ${Math.abs(Math.round(run.wind))} kt ${wDir}` : `💨 ${Math.abs(Math.round(run.wind))} kt ${wDir}`;
+    setText('hudAirLabel', run.season.ice ? '🔥' : '🫧');
 
     const c = state.contract;
     const prog = c.type === 'oz' ? Math.min(c.target, c.progress + totalOz).toFixed(2) : Math.min(c.target, c.progress + run.nuggetsFound);
-    document.getElementById('hudContract').textContent = `📜 ${prog}/${c.target}${c.type === 'oz' ? ' oz' : ' nug'}`;
+    setText('hudContract', `📜 ${prog}/${c.target}${c.type === 'oz' ? ' oz' : ' 🥇'}`);
 
     const mins = Math.floor(run.timeLeft / 60);
     const secs = Math.floor(run.timeLeft % 60);
-    document.getElementById('hudTimer').textContent = `⏱ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    setText('hudTimer', `⏱ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    document.getElementById('hudTimer').classList.toggle('low', run.timeLeft <= 15);
 
     const actBtn = document.getElementById('btnAction');
     if (run.rigState === 'surface') {
-      actBtn.textContent = run.season.ice ? '❄️ CUT ICE / DIVE' : (run.method === 'clamshell' ? '🏗️ DROP BUCKET' : '⬇️ DIVE');
-      actBtn.classList.remove('haul-mode');
+      setText('btnAction', run.season.ice ? '❄️ CUT ICE / DIVE' : (run.method === 'clamshell' ? '🏗️ DROP BUCKET' : '⬇️ DIVE'));
+      actBtn.classList.remove('haul-mode', 'busy');
     } else if (run.rigState === 'hauling') {
-      actBtn.textContent = '⬆️ HAULING...';
-      actBtn.classList.add('haul-mode');
+      setText('btnAction', '⬆️ HAULING…');
+      actBtn.classList.add('haul-mode', 'busy');
     } else {
-      actBtn.textContent = '⬆️ HAUL UP';
+      setText('btnAction', '⬆️ HAUL UP');
       actBtn.classList.add('haul-mode');
+      actBtn.classList.remove('busy');
     }
+  }
+
+  const _textCache = {};
+  function setText(id, txt) {
+    if (_textCache[id] === txt) return;
+    _textCache[id] = txt;
+    document.getElementById(id).textContent = txt;
   }
 
   function render() {
@@ -2287,12 +2590,17 @@
     ctx.restore();
   }
 
+  let hudBottom = 90;
+  function measureHud() {
+    const r = document.querySelector('.game-hud').getBoundingClientRect();
+    hudBottom = r.bottom;
+  }
+
   function drawSonarMiniMap(w, h) {
-    const mw = Math.min(200, w - 280);
-    if (mw < 90) return;
-    const mh = 44;
+    const mw = Math.min(280, w - 32);
+    const mh = 40;
     const mx = (w - mw) / 2;
-    const my = h - mh - 24;
+    const my = hudBottom + 8;
 
     ctx.save();
     ctx.fillStyle = 'rgba(6, 18, 30, 0.86)';
@@ -2302,6 +2610,14 @@
     ctx.roundRect(mx, my, mw, mh, 10);
     ctx.fill();
     ctx.stroke();
+
+    const viewL = mx + (run.camX / WORLD_WIDTH) * mw;
+    const viewW = (w / WORLD_WIDTH) * mw;
+    ctx.fillStyle = 'rgba(139, 228, 255, 0.10)';
+    ctx.fillRect(viewL, my + 2, viewW, mh - 4);
+    ctx.fillStyle = 'rgba(139, 228, 255, 0.55)';
+    ctx.font = 'bold 8px sans-serif';
+    ctx.fillText('SONAR', mx + 7, my + 11);
 
     for (const hs of run.hotspots) {
       const gx = mx + (hs / WORLD_WIDTH) * mw;
@@ -2331,19 +2647,26 @@
   }
 
   function gameLoop(now) {
+    if (!gameActive) { rafId = null; return; }
     rafId = requestAnimationFrame(gameLoop);
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     try {
       update(dt);
+      measureHud();
       render();
-    } catch (e) {}
+    } catch (e) { console.error(e); }
   }
 
   function endRun() {
-    if (!run) return;
+    if (!run || !gameActive) return;
     gameActive = false;
     clearInputs();
+    document.getElementById('confirmEndModal').classList.remove('open');
+    document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('hazardAlert').style.display = 'none';
+    const rankBefore = getRank();
+    const bagOzAtEnd = run.bagOz;
 
     const totalOz = run.bankedOz + run.bagOz * 0.5;
     const sluiceMult = 1 + state.upgrades.sluice * 0.15;
@@ -2367,14 +2690,22 @@
     saveState();
 
     const rank = getRank();
+    const rankedUp = rank.level > rankBefore.level;
+    const nextRank = RANKS.find(r => r.level === rank.level + 1);
+    if (rankedUp) { AudioSys.goldChime(true); setTimeout(() => AudioSys.goldChime(true), 220); }
     document.getElementById('assayRows').innerHTML = `
-      <div class="assay-row"><span>Gold Dredged:</span><strong>${totalOz.toFixed(2)} oz</strong></div>
+      ${rankedUp ? `<div class="rankup-banner">🎖️ Promoted to Lvl ${rank.level} ${rank.title}!</div>` : ''}
+      <div class="assay-row"><span>Gold Banked:</span><strong>${run.bankedOz.toFixed(2)} oz</strong></div>
+      ${bagOzAtEnd > 0 ? `<div class="assay-row"><span>Unhauled Bag (half value):</span><strong>${(bagOzAtEnd * 0.5).toFixed(2)} oz</strong></div>` : ''}
+      <div class="assay-row"><span>Nuggets Found:</span><strong>${run.nuggetsFound}</strong></div>
       <div class="assay-row"><span>${run.season.name} Spot (${run.season.mult.toFixed(2)}×):</span><strong>$${Math.round(spotPrice).toLocaleString()}/oz</strong></div>
       <div class="assay-row"><span>Sluice Recovery Bonus:</span><strong>${Math.round(sluiceMult * 100)}%</strong></div>
       ${run.monsterFound ? `<div class="assay-row" style="color:#ffe17d;"><span>👑 Monster Nugget:</span><strong>FOUND!</strong></div>` : ''}
       ${contractBonus > 0 ? `<div class="assay-row" style="color:#2ed573;"><span>📜 Contract Bonus:</span><strong>+$${contractBonus.toLocaleString()}</strong></div>` : ''}
       <div class="assay-row total"><span>Total Assay Payout:</span><span>+$${totalPayout.toLocaleString()}</span></div>
-      <div class="assay-row" style="font-size:0.76rem;color:#93b0cc;"><span>Career Rank:</span><span>Lvl ${rank.level} ${rank.title} (${state.careerOz.toFixed(2)} oz)</span></div>
+      <div class="assay-row muted"><span>Bankroll:</span><span>$${Math.floor(state.bankroll).toLocaleString()}</span></div>
+      <div class="assay-row muted"><span>Career:</span><span>Lvl ${rank.level} ${rank.title} · ${state.careerOz.toFixed(2)} oz</span></div>
+      ${nextRank ? `<div class="assay-row muted"><span>Next rank:</span><span>${(nextRank.oz - state.careerOz).toFixed(2)} oz to ${nextRank.title}</span></div>` : ''}
     `;
     document.getElementById('assayModal').classList.add('open');
   }
@@ -2386,6 +2717,8 @@
     document.getElementById('gameScreen').style.display = 'none';
     document.getElementById('assayModal').classList.remove('open');
     document.getElementById('pauseModal').classList.remove('open');
+    document.getElementById('confirmEndModal').classList.remove('open');
+    document.getElementById('hazardAlert').style.display = 'none';
     document.getElementById('homeScreen').style.display = 'flex';
     renderHome();
   }
@@ -2442,14 +2775,15 @@
 
   window.addEventListener('keydown', (e) => {
     if (!gameActive) return;
+    if (paused && !(e.code === 'KeyP' || e.code === 'Escape' || e.code === 'KeyM')) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') { input.left = true; input.right = false; }
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') { input.right = true; input.left = false; }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown' || e.code === 'ArrowUp') {
       e.preventDefault();
       toggleAction();
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
-      paused = !paused;
-      document.getElementById('pauseModal').classList.toggle('open', paused);
+      if (document.getElementById('confirmEndModal').classList.contains('open')) { closeConfirmEnd(); return; }
+      setPaused(!paused);
     } else if (e.code === 'KeyM') {
       toggleMute();
     }
@@ -2462,20 +2796,50 @@
   function toggleMute() {
     state.muted = !state.muted;
     AudioSys.muted = state.muted;
-    document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔊';
+    updateMuteBtn();
     saveState();
   }
 
-  document.getElementById('launchRunBtn').addEventListener('click', startRun);
-  document.getElementById('finishRunBtn').addEventListener('click', endRun);
-  document.getElementById('muteBtn').addEventListener('click', toggleMute);
-  document.getElementById('pauseBtn').addEventListener('click', () => {
+  function updateMuteBtn() {
+    document.getElementById('muteBtn').textContent = state.muted ? '🔇 Sound Off' : '🔊 Sound On';
+  }
+
+  function setPaused(on) {
+    paused = on;
+    if (on) clearInputs();
+    document.getElementById('pauseModal').classList.toggle('open', on);
+    if (!on) lastTime = performance.now();
+  }
+
+  function openConfirmEnd() {
+    if (!run || !gameActive) return;
     paused = true;
-    document.getElementById('pauseModal').classList.add('open');
-  });
-  document.getElementById('resumeBtn').addEventListener('click', () => {
+    clearInputs();
+    const bag = run.bagOz;
+    document.getElementById('confirmEndText').innerHTML =
+      `You've banked <b>${run.bankedOz.toFixed(2)} oz</b> with ${Math.ceil(run.timeLeft)}s left.` +
+      (bag > 0 ? `<br>${bag.toFixed(2)} oz still in the bag will only count for half — haul up first to keep it all.` : '');
+    document.getElementById('confirmEndModal').classList.add('open');
+  }
+
+  function closeConfirmEnd() {
+    document.getElementById('confirmEndModal').classList.remove('open');
     paused = false;
-    document.getElementById('pauseModal').classList.remove('open');
+    lastTime = performance.now();
+  }
+
+  document.getElementById('launchRunBtn').addEventListener('click', (e) => {
+    if (e.currentTarget.dataset.mode === 'gotoClaims') switchTab('tabClaims');
+    else startRun();
+  });
+  document.getElementById('finishRunBtn').addEventListener('click', openConfirmEnd);
+  document.getElementById('keepDredgingBtn').addEventListener('click', closeConfirmEnd);
+  document.getElementById('confirmEndBtn').addEventListener('click', endRun);
+  document.getElementById('muteBtn').addEventListener('click', toggleMute);
+  document.getElementById('pauseBtn').addEventListener('click', () => setPaused(true));
+  document.getElementById('resumeBtn').addEventListener('click', () => setPaused(false));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && gameActive && !paused) setPaused(true);
   });
   document.getElementById('quitToNomeBtn').addEventListener('click', returnToNome);
   document.getElementById('launchAgainBtn').addEventListener('click', startRun);
@@ -2483,7 +2847,7 @@
 
   loadState();
   AudioSys.muted = state.muted;
-  document.getElementById('muteBtn').textContent = state.muted ? '🔇' : '🔊';
+  updateMuteBtn();
   renderHome();
 })();
 </script>

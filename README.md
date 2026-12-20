@@ -1,4 +1,4 @@
-# ⚓ Nome Gold Dredger v1.1
+# ⚓ Nome Gold Dredger v1.2
 
 A self-contained, single-file HTML5 `<canvas>` commercial gold dredging game set in the Bering Sea off Nome, Alaska. Features Summer open-water dredging, Winter sea-ice dredging with snow machines/trucks/tractors, procedural Web Audio, upgrades, buyer contracts, and persistent `localStorage` saves.
 
