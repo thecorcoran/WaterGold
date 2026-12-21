@@ -633,6 +633,7 @@
     display: block;
   }
   .svg-preview-box.winter { background: #3d5f80; }
+  .svg-preview-box.land { background: linear-gradient(180deg, #7db4d8 0%, #b9d6e6 60%, #8a7656 60%, #5e4e3b 100%); height: 86px; }
   .winter-rig-line { color: var(--ice); font-weight: 700; }
   .hull-stats { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 
@@ -1038,7 +1039,7 @@
   <div class="top-header">
     <div class="brand-block">
       <div>
-        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.5</span></div>
+        <div class="brand-title">⚓ Nome Gold Dredger <span class="version-tag">v1.6</span></div>
         <div class="brand-sub" id="rankLabel">Lvl 1 Greenhorn • 0.00 oz</div>
       </div>
     </div>
@@ -1102,7 +1103,11 @@
       <div class="section-title">📜 Dredging Permits &amp; Gear</div>
       <div class="card-grid" id="permitsGrid"></div>
 
-      <div class="section-title">🗺️ Offshore Gold Claim Leases</div>
+      <div class="section-title">⛏ Land Mining Gear</div>
+      <div class="section-sub">For beach and creek claims. Better gear digs faster, carries more and keeps more fine gold.</div>
+      <div class="card-grid" id="landGearGrid"></div>
+
+      <div class="section-title">🗺️ Gold Claim Leases</div>
       <div class="card-grid" id="claimsGrid"></div>
     </div>
 
@@ -1212,6 +1217,19 @@
   </div>
 </div>
 
+<!-- CLEAN-UP PAN MODAL (land runs) -->
+<div class="modal-backdrop" id="panModal">
+  <div class="modal-box">
+    <div class="modal-title">🍳 Pan the Clean-Up</div>
+    <canvas id="panCanvas" width="560" height="400" style="width:100%;max-width:300px;aspect-ratio:1.4;align-self:center;"></canvas>
+    <div class="modal-hint" id="panText"></div>
+    <div class="modal-actions">
+      <button class="action-btn" id="panSkipBtn">Let the assayer pan it (95%)</button>
+      <button class="action-btn equip" id="panSwirlBtn">🌀 Swirl</button>
+    </div>
+  </div>
+</div>
+
 <!-- ASSAY & PAYOUT MODAL -->
 <div class="modal-backdrop" id="assayModal">
   <div class="modal-box">
@@ -1277,7 +1295,23 @@
     { id: 'sledge_island', name: 'Sledge Island Reef', mapX: 0.24, mapY: 0.55, depthFt: 36, waterRatio: 0.64, richness: 1.35, reqRank: 2, cost: 2800, desc: 'Rocky basalt reef with trapped coarse picker flakes.' },
     { id: 'bluff_shelf', name: 'Bluff Gravel Shelf', mapX: 0.78, mapY: 0.52, depthFt: 45, waterRatio: 0.70, richness: 1.75, reqRank: 3, cost: 6500, desc: 'Ancient drowned river channel loaded with heavy nuggets.' },
     { id: 'tomcod_shoal', name: 'Tomcod Shoal', mapX: 0.46, mapY: 0.69, depthFt: 58, waterRatio: 0.76, richness: 2.25, reqRank: 4, cost: 14000, desc: 'Deep offshore glacial moraine swept by Bering swells.' },
-    { id: 'bering_deep', name: 'Bering Deep Paystreak', mapX: 0.68, mapY: 0.80, depthFt: 74, waterRatio: 0.82, richness: 3.10, reqRank: 5, cost: 28000, desc: 'Legendary bedrock crevices holding monster gold nuggets.' }
+    { id: 'bering_deep', name: 'Bering Deep Paystreak', mapX: 0.68, mapY: 0.80, depthFt: 74, waterRatio: 0.82, richness: 3.10, reqRank: 5, cost: 28000, desc: 'Legendary bedrock crevices holding monster gold nuggets.' },
+    // Land claims: dig, carry, wash.
+    { id: 'golden_sands', terrain: 'beach', name: 'Golden Sands Beach', mapX: 0.40, mapY: 0.305, depthFt: 6, depthT: 0.0, richness: 0.9, reqRank: 1, cost: 0, desc: 'The 1899 beach rush: gold in red "ruby sand" layers just above the clay. Mind the tide.' },
+    { id: 'anvil_creek', terrain: 'creek', name: 'Anvil Creek Bench', mapX: 0.585, mapY: 0.17, depthFt: 9, depthT: 0.35, richness: 1.5, reqRank: 2, cost: 3200, desc: 'Where the Three Lucky Swedes struck it in 1898. Bench gravels over schist bedrock.' },
+    { id: 'dexter_creek', terrain: 'creek', name: 'Dexter Creek', mapX: 0.74, mapY: 0.22, depthFt: 12, depthT: 0.65, richness: 2.0, reqRank: 3, cost: 7500, desc: 'Coarse gold in deep creek gravels. Bears fish here in summer.' },
+    { id: 'glacier_creek', terrain: 'creek', name: 'Glacier Creek', mapX: 0.33, mapY: 0.11, depthFt: 16, depthT: 1.0, richness: 2.7, reqRank: 4, cost: 16000, desc: 'Deep, half-frozen pay gravels high in the hills. Spring breakup brings floods.' }
+  ];
+
+  const LAND_GEAR = [
+    { id: 'rocker', short: 'Rocker', name: 'Shovel & Rocker Box', icon: '🪣', cost: 0, recovery: 0.70, cap: 520, dig: 1.0, wash: 2.2, walk: 1.0,
+      desc: 'A pick, a shovel, a 5-gallon bucket and a wooden rocker box. Keeps about 70% of the fine gold.' },
+    { id: 'longtom', short: 'Long Tom', name: 'Long Tom Sluice', icon: '🪵', cost: 1800, recovery: 0.80, cap: 620, dig: 1.1, wash: 1.6, walk: 1.0,
+      desc: 'A long wooden sluice on trestles with riffles and a burlap mat. Keeps about 80%, washes faster.' },
+    { id: 'highbanker', short: 'Highbanker', name: 'Gas Highbanker', icon: '⛽', cost: 5500, recovery: 0.88, cap: 950, dig: 1.25, wash: 1.2, walk: 0.95,
+      desc: 'Aluminium sluice on legs fed by a gas pump, plus a wheelbarrow. Keeps about 88%, bigger loads.' },
+    { id: 'excavator', short: 'Excavator', name: 'Mini-Excavator & Wash Plant', icon: '🚜', cost: 22000, recovery: 0.93, cap: 1500, dig: 1.6, wash: 1.0, walk: 1.15,
+      desc: 'Dig with a tracked mini-excavator and run loads through a shaker wash plant. Keeps about 93%.' }
   ];
 
   const PERMITS = [
@@ -1330,7 +1364,7 @@
       careerEarnings: 0,
       seasonIdx: 1,
       selectedClaim: 'nome_beach',
-      ownedClaims: ['nome_beach'],
+      ownedClaims: ['nome_beach', 'golden_sands'],
       ownedPermits: ['suction'],
       selectedMethod: 'suction',
       upgrades: { motor: 0, pump: 0, sluice: 0, suit: 0, pinger: 0 },
@@ -1344,6 +1378,9 @@
       stats: { runs: 0, nuggets: 0, monsters: 0, contracts: 0, bestPayout: 0, bestOz: 0 },
       log: [],
       tutorial: { step: 0, hazardTip: false },
+      tutorialLand: { step: 0 },
+      ownedLandGear: ['rocker'],
+      selectedLandGear: 'rocker',
       pendingRun: null
     };
   }
@@ -1360,6 +1397,9 @@
         state.stats = Object.assign(defaultState().stats, parsed.stats || {});
         state.tutorial = Object.assign(defaultState().tutorial, parsed.tutorial || {});
         if (!Array.isArray(state.log)) state.log = [];
+        state.tutorialLand = Object.assign(defaultState().tutorialLand, parsed.tutorialLand || {});
+        if (!Array.isArray(state.ownedLandGear) || !state.ownedLandGear.length) state.ownedLandGear = ['rocker'];
+        if (!state.ownedClaims.includes('golden_sands')) state.ownedClaims.push('golden_sands');
         // Players from before the tutorial existed don't need it.
         if (!parsed.tutorial && parsed.careerOz > 0) state.tutorial = { step: TUTORIAL_DONE, hazardTip: true };
       }
@@ -2285,14 +2325,34 @@
     mapCtx.lineWidth = 1.2;
     mapCtx.stroke();
 
+    // creeks running down to the coast
+    mapCtx.strokeStyle = isWinter ? 'rgba(220, 240, 255, 0.85)' : 'rgba(110, 190, 235, 0.85)';
+    mapCtx.lineWidth = 1.6;
+    [[0.585, 0.17, 0.60, 0.25, 0.555, 0.335], [0.74, 0.22, 0.72, 0.29, 0.70, 0.335], [0.33, 0.11, 0.36, 0.20, 0.31, 0.325]].forEach(([x0, y0, cx, cy, x1, y1]) => {
+      mapCtx.beginPath();
+      mapCtx.moveTo(w * (x0 + 0.01), h * (y0 - 0.06));
+      mapCtx.quadraticCurveTo(w * cx, h * cy, w * x1, h * y1);
+      mapCtx.stroke();
+    });
+    // hills
+    mapCtx.fillStyle = isWinter ? 'rgba(255,255,255,0.35)' : 'rgba(30, 50, 35, 0.45)';
+    [[0.28, 0.07], [0.46, 0.06], [0.66, 0.08], [0.86, 0.12]].forEach(([hx, hy]) => {
+      mapCtx.beginPath();
+      mapCtx.moveTo(w * (hx - 0.06), h * (hy + 0.05));
+      mapCtx.lineTo(w * hx, h * hy);
+      mapCtx.lineTo(w * (hx + 0.06), h * (hy + 0.05));
+      mapCtx.closePath();
+      mapCtx.fill();
+    });
+
     mapCtx.fillStyle = 'rgba(255,255,255,0.88)';
     mapCtx.font = 'bold 11px sans-serif';
-    mapCtx.fillText('SEWARD PENINSULA', w * 0.06, h * 0.16);
+    mapCtx.fillText('SEWARD PENINSULA', w * 0.04, h * 0.05);
     mapCtx.fillStyle = 'rgba(139, 228, 255, 0.55)';
     mapCtx.font = 'italic 11px sans-serif';
     mapCtx.fillText('NORTON SOUND • BERING SEA', w * 0.05, h * 0.92);
 
-    const nx = w * 0.52, ny = h * 0.33;
+    const nx = w * 0.50, ny = h * 0.335;
     mapCtx.fillStyle = '#f6c032';
     mapCtx.beginPath();
     mapCtx.arc(nx, ny, 4.5, 0, Math.PI * 2);
@@ -2337,14 +2397,25 @@
       mapCtx.lineWidth = selected ? 2.4 : 1.4;
       mapCtx.setLineDash(owned ? [] : [4, 3]);
       mapCtx.beginPath();
-      mapCtx.arc(px, py, 13, 0, Math.PI * 2);
+      if (claim.terrain) mapCtx.rect(px - 11, py - 11, 22, 22);
+      else mapCtx.arc(px, py, 13, 0, Math.PI * 2);
       mapCtx.stroke();
       mapCtx.restore();
 
-      mapCtx.fillStyle = selected ? '#f6c032' : (owned ? '#2ed573' : (rankLocked ? '#55626d' : '#9aa9b5'));
-      mapCtx.beginPath();
-      mapCtx.arc(px, py, selected ? 7 : 5.5, 0, Math.PI * 2);
-      mapCtx.fill();
+      if (claim.terrain) {
+        mapCtx.fillStyle = selected ? 'rgba(246,192,50,0.9)' : (owned ? 'rgba(46,213,115,0.85)' : (rankLocked ? 'rgba(85,98,109,0.9)' : 'rgba(154,169,181,0.9)'));
+        mapCtx.fillRect(px - 7, py - 7, 14, 14);
+        mapCtx.font = '10px sans-serif';
+        mapCtx.textAlign = 'center';
+        mapCtx.fillStyle = '#111';
+        mapCtx.fillText(claim.terrain === 'beach' ? '⛱' : '⛏', px, py + 4);
+        mapCtx.textAlign = 'left';
+      } else {
+        mapCtx.fillStyle = selected ? '#f6c032' : (owned ? '#2ed573' : (rankLocked ? '#55626d' : '#9aa9b5'));
+        mapCtx.beginPath();
+        mapCtx.arc(px, py, selected ? 7 : 5.5, 0, Math.PI * 2);
+        mapCtx.fill();
+      }
 
       mapCtx.textAlign = 'center';
       mapCtx.shadowColor = 'rgba(0,0,0,0.85)';
@@ -2390,7 +2461,8 @@
 
     document.getElementById('selClaimName').textContent = claim.name;
     document.getElementById('selClaimMeta').innerHTML =
-      `<span class="claim-stat">Depth <b>${claim.depthFt} ft</b></span>` +
+      (claim.terrain ? `<span class="claim-stat">${claim.terrain === 'beach' ? '⛱ Beach' : '⛏ Creek'} · Gravel <b>${claim.depthFt} ft</b></span>` :
+      `<span class="claim-stat">Depth <b>${claim.depthFt} ft</b></span>`) +
       `<span class="claim-stat">Richness <b>${claim.richness}×</b></span>` +
       `<span class="claim-stat spot">${season.icon} Spot <b>$${spot.toLocaleString()}/oz</b></span>`;
     document.getElementById('selClaimDesc').textContent = claim.desc;
@@ -2398,7 +2470,21 @@
 
     const mWrap = document.getElementById('methodSelector');
     mWrap.innerHTML = '';
-    PERMITS.forEach(p => {
+    document.querySelector('.method-label').textContent = claim.terrain ? 'Mining gear' : 'Dredging method';
+    if (claim.terrain) {
+      LAND_GEAR.forEach(g => {
+        const has = state.ownedLandGear.includes(g.id);
+        const active = state.selectedLandGear === g.id;
+        const btn = document.createElement('button');
+        btn.className = 'method-chip' + (active ? ' active' : '') + (!has ? ' locked' : '');
+        btn.innerHTML = `<span>${g.icon} ${g.short}</span><small>${has ? `Keeps ${Math.round(g.recovery * 100)}%` : `🔒 $${g.cost.toLocaleString()}`}</small>`;
+        btn.onclick = () => {
+          if (!has) { showToast(`Buy the ${g.name} in the Outfitter`); return; }
+          state.selectedLandGear = g.id; saveState(); renderSelectedClaimCard();
+        };
+        mWrap.appendChild(btn);
+      });
+    } else PERMITS.forEach(p => {
       const meta = METHOD_LABELS[p.id];
       const hasPermit = state.ownedPermits.includes(p.id);
       const isIceMethod = p.id === 'winter_ice';
@@ -2432,7 +2518,7 @@
     const left = RUNS_PER_SEASON - state.seasonRuns;
     document.getElementById('seasonNote').textContent =
       `${season.icon} ${left} run${left === 1 ? '' : 's'} left in ${season.name} · next: ${nxt.icon} ${nxt.name} at ${nxt.mult.toFixed(2)}× spot`;
-    document.getElementById('sitOutBtn').hidden = !(season.ice && !state.ownedPermits.includes('winter_ice'));
+    document.getElementById('sitOutBtn').hidden = !!claim.terrain || !(season.ice && !state.ownedPermits.includes('winter_ice'));
 
     const launchBtn = document.getElementById('launchRunBtn');
     launchBtn.classList.remove('goto');
@@ -2448,6 +2534,10 @@
         launchBtn.dataset.mode = 'gotoClaims';
         launchBtn.textContent = `📜 Lease this claim — $${claim.cost.toLocaleString()} →`;
       }
+    } else if (claim.terrain) {
+      launchBtn.textContent = claim.terrain === 'beach'
+        ? (season.ice ? '⛏ WORK THE FROZEN BEACH' : '⛏ HEAD OUT TO THE BEACH')
+        : (season.ice ? '⛏ THAW & DIG THE CREEK' : '⛏ HIKE UP THE CREEK');
     } else if (season.ice && !state.ownedPermits.includes('winter_ice')) {
       launchBtn.classList.add('goto');
       launchBtn.dataset.mode = 'gotoClaims';
@@ -2520,6 +2610,42 @@
         renderHome();
       };
       pGrid.appendChild(card);
+    });
+
+    const lgGrid = document.getElementById('landGearGrid');
+    lgGrid.innerHTML = '';
+    LAND_GEAR.forEach(g => {
+      const owned = state.ownedLandGear.includes(g.id);
+      const equipped = state.selectedLandGear === g.id;
+      const card = document.createElement('div');
+      card.className = 'item-card' + (equipped ? ' selected' : '');
+      card.innerHTML = `
+        <div class="svg-preview-box land">${landGearPreviewImg(g.id)}</div>
+        <div>
+          <div class="item-title">${g.icon} ${g.name}</div>
+          <div class="item-desc">${g.desc}</div>
+          <div class="hull-stats">
+            <span class="claim-stat">Keeps <b>${Math.round(g.recovery * 100)}%</b></span>
+            <span class="claim-stat">Load <b>${(g.cap / 520).toFixed(1)}×</b></span>
+            <span class="claim-stat">Dig <b>${g.dig.toFixed(1)}×</b></span>
+          </div>
+        </div>
+        <button class="action-btn ${owned ? 'equip' : 'buy'} ${!owned && state.bankroll < g.cost ? 'short' : ''}" ${(!owned && state.bankroll < g.cost) || equipped ? 'disabled' : ''}>
+          ${equipped ? '✅ In use' : (owned ? 'Use this gear' : (state.bankroll < g.cost ? `$${g.cost.toLocaleString()} · ${shortBtn(g.cost)}` : `Buy • $${g.cost.toLocaleString()}`))}
+        </button>`;
+      card.querySelector('button').onclick = () => {
+        if (equipped) return;
+        if (!owned) {
+          if (state.bankroll < g.cost) return;
+          state.bankroll -= g.cost;
+          state.ownedLandGear.push(g.id);
+          AudioSys.goldChime(true);
+        }
+        state.selectedLandGear = g.id;
+        saveState();
+        renderHome();
+      };
+      lgGrid.appendChild(card);
     });
 
     const cGrid = document.getElementById('claimsGrid');
@@ -2746,8 +2872,9 @@
         this.until -= dt;
         if (this.until <= 0) this.hide();
       }
-      const surface = window.innerHeight * 0.30;
-      this.el.style.top = Math.max(hudBottom + 100, surface + 46) + 'px';
+      const H = window.innerHeight;
+      if (run && run.land) this.el.style.top = (hudBottom + (H < 560 ? 6 : 56)) + 'px';
+      else this.el.style.top = Math.max(hudBottom + 100, H * 0.30 + 46) + 'px';
     }
   };
 
@@ -2785,6 +2912,7 @@
 
   document.getElementById('coachSkip').addEventListener('click', () => {
     state.tutorial = { step: TUTORIAL_DONE, hazardTip: true };
+    state.tutorialLand = { step: TUTORIAL_DONE };
     saveState();
     coach.hide();
   });
@@ -2797,12 +2925,13 @@
   let rafId = null;
   let lastTime = 0;
 
-  const input = { left: false, right: false, pointerSteer: 0 };
+  const input = { left: false, right: false, pointerSteer: 0, dig: false };
 
   function clearInputs() {
     input.left = false;
     input.right = false;
     input.pointerSteer = 0;
+    input.dig = false;
     document.getElementById('btnLeft').classList.remove('active');
     document.getElementById('btnRight').classList.remove('active');
   }
@@ -2813,6 +2942,7 @@
     AudioSys.init();
     const claim = CLAIMS.find(c => c.id === state.selectedClaim) || CLAIMS[0];
     const season = SEASONS[state.seasonIdx];
+    if (claim.terrain) { startLandRun(claim, season); return; }
     const hull = HULLS.find(h => h.id === state.selectedHull) || HULLS[0];
     const paint = PAINTS.find(p => p.id === state.selectedPaint) || PAINTS[0];
 
@@ -3027,6 +3157,7 @@
 
   function toggleAction() {
     if (!run || !gameActive || paused || run.autoHaul) return;
+    if (run.land) { landActionDown(); return; }
     AudioSys.init();
     if (run.rigState === 'surface') {
       const sledX = run.season.ice ? (run.boatX - run.facing * 64) : run.boatX;
@@ -3398,6 +3529,7 @@
 
   function updateHUD() {
     if (!run) return;
+    if (run.land) { updateLandHUD(); return; }
     const totalOz = run.bankedOz + run.bagOz;
     const wDir = run.wind >= 0 ? '→' : '←';
     const windTxt = `${run.season.ice ? '❄️' : '💨'} ${Math.abs(Math.round(run.wind))} kt ${wDir}`;
@@ -3981,15 +4113,1468 @@
     ctx.restore();
   }
 
+  // ======================= LAND MINING (beach & creek) =======================
+  // A separate run type: walk the claim, dig gravel, carry it to the rocker/sluice, wash it,
+  // then pan the clean-up. Reuses the gravel + gold systems (run.gravel, gravelAt, digGravel,
+  // slumpGravel, goldExposed) and the shared HUD, floats, coach and settle code.
+  const LAND_WORLD = 1600;
+  const LAND_TIME = 150;
+
+  function landGear() {
+    return LAND_GEAR.find(g => g.id === state.selectedLandGear && state.ownedLandGear.includes(g.id)) || LAND_GEAR[0];
+  }
+
+  function landBase(h) {
+    return h - (bottomReserve || 110) - 12;
+  }
+
+  function landBedrockY(x, h) {
+    const B = landBase(h);
+    if (run.claim.terrain === 'beach') {
+      const slope = x > 1060 ? (x - 1060) * 0.10 : 0;
+      return B - 10 + Math.sin(x * 0.004 + run.ph1) * 5 + slope;
+    }
+    const dx = (x - run.creekX) / 110;
+    return B - 18 + Math.exp(-dx * dx) * 18 + Math.sin(x * 0.006 + run.ph1) * 5;
+  }
+
+  function landSurfaceY(x, h) {
+    return landBedrockY(x, h) - gravelAt(x);
+  }
+
+  function landWaterLevel(h) {
+    return landBase(h) + run.waterOff;
+  }
+
+  function startLandRun(claim, season) {
+    const h = window.innerHeight;
+    const gear = landGear();
+    const beach = claim.terrain === 'beach';
+    const T = Math.max(85, Math.min(230, h * 0.28)) * (0.62 + 0.38 * (claim.depthT || 0));
+    const ph1 = Math.random() * 6.28, ph2 = Math.random() * 6.28;
+    const creekX = beach ? -999 : 230;
+    const hotspots = beach ? [300, 620, 900].map(x => x + (Math.random() - 0.5) * 80)
+                           : [560, 880, 1220].map(x => x + (Math.random() - 0.5) * 90);
+    const gravel = new Float32Array(Math.ceil(LAND_WORLD / GCOL) + 2);
+    for (let i = 0; i < gravel.length; i++) {
+      const x = i * GCOL;
+      let g = T * (0.78 + 0.08 * Math.sin(x * 0.011 + ph2) + 0.04 * Math.sin(x * 0.05 + ph1));
+      if (beach && x > 1000) g *= Math.max(0.06, 1 - (x - 1000) / 260);
+      if (!beach) {
+        const d = Math.abs(x - creekX);
+        if (d < 160) g = Math.min(g, 10 + Math.pow(d / 160, 1.5) * (g - 10));
+      }
+      for (const hs of hotspots) {
+        const d = Math.abs(x - hs);
+        if (d < 150) g = Math.max(g, T * (0.86 + 0.14 * (1 - d / 150)));
+      }
+      gravel[i] = Math.max(4, g);
+    }
+    const gravel0 = Float32Array.from(gravel);
+    const gAt = (x) => gravel[Math.max(0, Math.min(gravel.length - 1, Math.round(x / GCOL)))];
+
+    const goldNodes = [];
+    const n = 64;
+    for (let i = 0; i < n; i++) {
+      const hs = hotspots[i % hotspots.length];
+      const gx = Math.max(60, Math.min(LAND_WORLD - 60, hs + (Math.random() - 0.5) * 260));
+      const g = gAt(gx);
+      const roll = Math.random();
+      const k = beach ? 2.2 : 2.0; // land gold is richer per piece: you move far less gravel than a dredge
+      let type = 'flour', oz = 0.05 * claim.richness * k, r = 4, depth;
+      // Beach gold rides in the ruby-sand layers; creek nuggets lie on bedrock.
+      if (roll > 0.85) { type = 'nugget'; oz = 0.22 * claim.richness * k; r = 7; depth = beach ? g * 0.08 * Math.random() : Math.random() * 2; }
+      else if (roll > 0.48) { type = 'flake'; oz = 0.1 * claim.richness * k; r = 5; depth = g * (beach ? 0.12 + Math.random() * 0.25 : 0.12 + Math.random() * 0.4); }
+      else { depth = g * (0.3 + Math.random() * 0.45); }
+      goldNodes.push({ x: gx, type, oz, r, depth, collected: false, sparkle: Math.random() * 6.28 });
+    }
+    goldNodes.push({ x: hotspots[Math.floor(Math.random() * hotspots.length)] + (Math.random() - 0.5) * 50, type: 'monster', oz: 0.75 * claim.richness, r: 11, depth: 0, collected: false, sparkle: 0 });
+
+    const cobbles = [];
+    const addCobble = (x) => cobbles.push({
+      x, r: 6 + Math.random() * 6, rot: Math.random() * 6.28,
+      shade: ['#7f8c8d', '#6c7a89', '#8e8579', '#5d6d7e'][Math.floor(Math.random() * 4)],
+      pts: Array.from({ length: 7 }, () => 0.8 + Math.random() * 0.3)
+    });
+    const nCob = beach ? 8 : 22;
+    for (let k = 0; k < nCob; k++) addCobble(80 + Math.random() * (LAND_WORLD - 160));
+    for (const gn of goldNodes) if (gn.type !== 'flour' && Math.random() < (beach ? 0.15 : 0.45)) addCobble(gn.x + (Math.random() - 0.5) * 8);
+
+    const sluiceX = beach ? 990 : 360;
+    run = {
+      land: true,
+      claim, season, gear,
+      method: 'land',
+      timeLeft: LAND_TIME,
+      elapsed: 0,
+      camX: Math.max(0, sluiceX - 200),
+      ph1, ph2, creekX, hotspots,
+      gravel, gravel0, goldNodes, cobbles,
+      sluiceX,
+      tailings: 0,
+      miner: { x: sluiceX + (beach ? -70 : 70), facing: beach ? -1 : 1, walkT: 0, digT: 0, stunned: 0, digging: false },
+      loadVol: 0, loadOz: 0,
+      washing: false, washT: 0, washDur: 0,
+      bankedOz: 0, bagOz: 0, bagCap: 1,
+      nuggetsFound: 0, monsterFound: false,
+      waterOff: 0, waterL: 0, waterR: 0, tideOff: 0,
+      surge: null, flood: null, dry: null,
+      critters: [],
+      hazardTimer: 12 + Math.random() * 6,
+      jumperCount: 0,
+      waveT: 0,
+      particles: [], floats: [],
+      rain: Array.from({ length: 48 }, () => ({ x: Math.random() * 1200, y: Math.random() * 600, l: 12 + Math.random() * 14 })),
+      snow: Array.from({ length: 55 }, () => ({ x: Math.random() * 1400, y: Math.random() * 400, r: 1.5 + Math.random() * 2.2, s: 18 + Math.random() * 24 })),
+      rockHintT: 0, hintT: 0, pushSoundT: 0, digSoundT: 0,
+      snapshotT: 0, autoHaul: false, rigState: 'land', hazards: []
+    };
+    // Water baseline: just covering the shore (beach) or the channel (creek).
+    run.T = T;
+    run.seaRef = beach ? (landSurfaceY(1180, h) - landBase(h)) - 4 : (landSurfaceY(creekX, h) - landBase(h)) - 13;
+    run.waterOff = run.seaRef;
+    computeWaterSpan(h);
+
+    coach.hide();
+    document.getElementById('homeScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'block';
+    ['assayModal', 'pauseModal', 'confirmEndModal', 'panModal'].forEach(id => document.getElementById(id).classList.remove('open'));
+    document.getElementById('hazardAlert').style.display = 'none';
+    for (const k in _textCache) delete _textCache[k];
+    gameActive = true;
+    paused = false;
+    clearInputs();
+    resizeGameCanvas();
+    measureHud();
+    updateLandHUD();
+    lastTime = performance.now();
+    if (!rafId) rafId = requestAnimationFrame(gameLoop);
+  }
+
+  // Water covers the connected low ground from its source: the sea at the right edge,
+  // or the creek channel. Pits cut off by a ridge stay dry.
+  function computeWaterSpan(h) {
+    const lvl = landWaterLevel(h);
+    const ncol = Math.floor(LAND_WORLD / GCOL);
+    const wet = (i) => landSurfaceY(i * GCOL, h) > lvl;
+    if (run.claim.terrain === 'beach') {
+      let i = ncol;
+      while (i > 0 && wet(i - 1)) i--;
+      run.waterL = i * GCOL; run.waterR = LAND_WORLD;
+    } else {
+      const c = Math.round(run.creekX / GCOL);
+      let l = c, r = c;
+      while (l > 0 && wet(l - 1)) l--;
+      while (r < ncol && wet(r + 1)) r++;
+      run.waterL = l * GCOL; run.waterR = r * GCOL;
+    }
+  }
+
+  function inLandWater(x) {
+    return x >= run.waterL && x <= run.waterR;
+  }
+
+  function sluiceSwamped(h) {
+    return inLandWater(run.sluiceX) && landSurfaceY(run.sluiceX, h) - landWaterLevel(h) > 6;
+  }
+
+  function landActionDown() {
+    if (!run || !run.land || !gameActive || paused) return;
+    AudioSys.init();
+    const m = run.miner;
+    if (m.stunned > 0 || run.washing) return;
+    if (Math.abs(m.x - run.sluiceX) < 40 && run.loadVol > 0) {
+      const h = window.innerHeight;
+      if (sluiceSwamped(h)) { showToast('🌊 Sluice is swamped — wait for the water to drop'); return; }
+      run.washing = true;
+      run.washDur = run.gear.wash * (run.dry ? 2 : 1) * (run.season.ice ? 1.4 : 1);
+      run.washT = run.washDur;
+      AudioSys.winch();
+      return;
+    }
+    input.dig = true;
+  }
+
+  function landActionUp() {
+    input.dig = false;
+  }
+
+  function updateLand(dt) {
+    if (!run || !gameActive || paused) return;
+    const h = window.innerHeight, w = window.innerWidth;
+    const m = run.miner;
+    const gear = run.gear;
+    run.waveT += dt;
+    run.elapsed += dt;
+    run.timeLeft -= dt;
+    if (run.timeLeft <= 0) { run.timeLeft = 0; endRun('timeout'); return; }
+    run.snapshotT -= dt;
+    if (run.snapshotT <= 0) { saveRunSnapshot(); run.snapshotT = 2; }
+
+    // ---- water level: tide or creek
+    const beach = run.claim.terrain === 'beach';
+    const frozen = run.season.ice;
+    let off = run.seaRef;
+    if (beach) {
+      run.tideOff = frozen ? 0 : 14 * Math.cos((2 * Math.PI * run.elapsed) / 180);
+      off += run.tideOff;
+      if (run.surge) {
+        run.surge.t -= dt;
+        if (run.surge.phase === 'warn' && run.surge.t <= 0) {
+          run.surge.phase = 'hit'; run.surge.t = 3.2;
+          AudioSys.tone(90, 0.6, 'sawtooth', 0.05);
+        } else if (run.surge.phase === 'hit' && run.surge.t <= 0) run.surge = null;
+        if (run.surge && run.surge.phase === 'hit') off -= 30 * Math.min(1, (3.2 - run.surge.t) * 2) * Math.min(1, run.surge.t * 1.5);
+      }
+    } else {
+      if (run.flood) {
+        const f = run.flood;
+        f.t -= dt;
+        if (f.phase === 'warn' && f.t <= 0) { f.phase = 'rise'; f.t = 6; }
+        else if (f.phase === 'rise') { f.amt = 34 * (1 - f.t / 6); if (f.t <= 0) { f.phase = 'hold'; f.t = 8; } }
+        else if (f.phase === 'hold' && f.t <= 0) { f.phase = 'fall'; f.t = 6; }
+        else if (f.phase === 'fall') { f.amt = 34 * (f.t / 6); if (f.t <= 0) run.flood = null; }
+        if (run.flood) off -= run.flood.amt || 0;
+      }
+      if (run.dry) { run.dry.t -= dt; off += 7; if (run.dry.t <= 0) { run.dry = null; showToast('💧 The creek is running full again'); } }
+    }
+    run.waterOff = off;
+    computeWaterSpan(h);
+
+    // flooded holes slowly fill back in (fast during a surge or flood)
+    const surging = (run.surge && run.surge.phase === 'hit') || (run.flood && run.flood.phase !== 'warn');
+    if (!frozen) {
+      const rate = surging ? 0.35 : 0.03;
+      const i0 = Math.floor(run.waterL / GCOL), i1 = Math.min(run.gravel.length - 1, Math.ceil(run.waterR / GCOL));
+      for (let i = i0; i <= i1; i++) run.gravel[i] += (run.gravel0[i] - run.gravel[i]) * Math.min(1, rate * dt);
+    }
+
+    // ---- miner
+    if (m.stunned > 0) m.stunned -= dt;
+    let steer = 0;
+    if (input.left) steer = -1; else if (input.right) steer = 1; else if (input.pointerSteer !== 0) steer = input.pointerSteer;
+    if (m.stunned > 0 || run.washing) steer = 0;
+    const wet = inLandWater(m.x);
+    m.digging = false;
+    if (steer !== 0) {
+      m.facing = steer;
+      let speed = 95 * gear.walk * (run.loadVol > 0 ? 0.72 : 1) * (wet ? 0.5 : 1);
+      const ahead = landSurfaceY(m.x + steer * 6, h) - landSurfaceY(m.x, h);
+      if (ahead < -3) speed *= 0.55;
+      let move = steer * speed * dt;
+      const pushed = run.cobbles.filter(c => {
+        const dx = c.x - m.x;
+        return steer > 0 ? (dx > -2 && dx < c.r + 9) : (dx < 2 && -dx < c.r + 9);
+      });
+      if (pushed.length) {
+        move *= 0.45;
+        for (const c of pushed) { c.x += move; c.rot += move / c.r; }
+        run.pushSoundT -= dt;
+        if (run.pushSoundT <= 0) { AudioSys.tone(80 + Math.random() * 20, 0.1, 'triangle', 0.04); run.pushSoundT = 0.3; }
+      }
+      m.x = Math.max(30, Math.min(LAND_WORLD - 30, m.x + move));
+      if (beach && landSurfaceY(m.x, h) - landWaterLevel(h) > 22) m.x -= move; // too deep to wade
+      m.walkT += dt * (move !== 0 ? 1 : 0);
+    } else if (input.dig && m.stunned <= 0 && !run.washing) {
+      landDig(dt, h);
+    }
+
+    // ---- washing
+    if (run.washing) {
+      run.washT -= dt;
+      if (Math.random() < dt * 10) spawnParticles(run.sluiceX + 26 * (beach ? 1 : -1), landSurfaceY(run.sluiceX, h) - 8, 'rgba(190,230,250,0.7)', 1);
+      if (run.washT <= 0) finishWash(h);
+    }
+    run.bagOz = run.loadOz * gear.recovery;
+
+    updateLandHazards(dt, h, w);
+    landTutorialTick();
+    coach.tick(dt);
+
+    // ---- particles & floats
+    for (let i = run.particles.length - 1; i >= 0; i--) {
+      const p = run.particles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.life -= dt;
+      if (p.life <= 0) run.particles.splice(i, 1);
+    }
+    for (let i = run.floats.length - 1; i >= 0; i--) {
+      const f = run.floats[i];
+      f.y -= 26 * dt; f.life -= dt;
+      if (f.life <= 0) run.floats.splice(i, 1);
+    }
+
+    const target = Math.max(0, Math.min(LAND_WORLD - w, m.x - w * 0.45));
+    run.camX += (target - run.camX) * Math.min(1, dt * 4);
+    updateLandHUD();
+  }
+
+  function landDig(dt, h) {
+    const m = run.miner, gear = run.gear;
+    const machine = gear.id === 'excavator';
+    const digX = m.x + m.facing * (machine ? 44 : 15);
+    const hint = (txt) => {
+      run.hintT -= dt;
+      if (run.hintT <= 0) { addFloat(digX, landSurfaceY(digX, h) - 40, txt, '#eef6ff', 12); run.hintT = 2.5; }
+    };
+    if (run.loadVol >= gear.cap) { hint(machine ? '🚜 Bucket full — haul it to the wash plant' : '🪣 Bucket full — carry it to the ' + (gear.id === 'rocker' ? 'rocker' : 'sluice')); return; }
+    if (inLandWater(digX) && !run.season.ice) { hint('🌊 Flooded — can\'t dig under water'); return; }
+    if (!machine) {
+      // A rock in the way gets pried and rolled aside (slowly) instead of dug.
+      const blocker = run.cobbles.find(c => Math.abs(c.x - digX) < c.r * 0.8 + 2);
+      if (blocker) {
+        const push = m.facing * 26 * dt;
+        blocker.x += push;
+        blocker.rot += push / blocker.r;
+        m.digging = true;
+        m.digT += dt;
+        hint('🪨 Prying the rock aside…');
+        run.pushSoundT -= dt;
+        if (run.pushSoundT <= 0) { AudioSys.tone(75 + Math.random() * 20, 0.12, 'triangle', 0.05); run.pushSoundT = 0.35; }
+        return;
+      }
+    } else {
+      run.cobbles = run.cobbles.filter(c => Math.abs(c.x - digX) > 18);
+    }
+    m.digging = true;
+    m.digT += dt;
+    const rate = 30 * gear.dig * (run.season.ice ? 0.45 : 1);
+    const removed = digGravel(digX, machine ? 20 : 13, rate * dt);
+    run.loadVol = Math.min(gear.cap, run.loadVol + removed);
+    if (removed > 0.02) {
+      run.digSoundT -= dt;
+      if (run.digSoundT <= 0) { AudioSys.tone(140 + Math.random() * 80, 0.05, 'square', 0.02); run.digSoundT = 0.22; }
+      if (Math.random() < dt * 10) {
+        const col = run.claim.terrain === 'beach' ? 'rgba(200, 170, 120, 0.8)' : 'rgba(120, 104, 82, 0.8)';
+        run.particles.push({ x: digX, y: landSurfaceY(digX, h) - 2, vx: -m.facing * (30 + Math.random() * 40), vy: -60 - Math.random() * 40, life: 0.6, r: 2 + Math.random() * 2, color: col });
+      }
+    }
+    for (const gn of run.goldNodes) {
+      if (gn.collected || Math.abs(gn.x - digX) > (machine ? 22 : 15) || !goldExposed(gn)) continue;
+      gn.collected = true;
+      const bedY = landBedrockY(gn.x, h) - gn.depth;
+      if ((gn.type === 'nugget' || gn.type === 'monster') && !machine) {
+        run.bankedOz += gn.oz;
+        run.nuggetsFound++;
+        if (gn.type === 'monster') { run.monsterFound = true; showToast('👑 CROWNED MONSTER NUGGET!'); }
+        addFloat(gn.x, bedY - 30, `🥇 Picked a nugget! +${gn.oz.toFixed(2)} oz`, '#ffe17d', 14);
+        AudioSys.goldChime(true);
+        spawnParticles(gn.x, bedY - 6, '#ffe17d', 10);
+      } else {
+        run.loadOz += gn.oz;
+        if (gn.type === 'nugget' || gn.type === 'monster') { run.nuggetsFound++; if (gn.type === 'monster') { run.monsterFound = true; showToast('👑 Monster nugget in the bucket!'); } }
+        const near = run.floats.find(f => f.pickup && f.life > 0.7 && Math.abs(f.x - gn.x) < 70);
+        if (near) { near.value += gn.oz; near.text = `+${near.value.toFixed(2)} oz in bucket`; near.life = 1.3; }
+        else { const f = addFloat(gn.x, bedY - 30, `+${gn.oz.toFixed(2)} oz in bucket`, '#f6c032', 12); f.pickup = true; f.value = gn.oz; }
+        AudioSys.goldChime(false);
+      }
+    }
+    slumpGravel(digX, 60);
+  }
+
+  function finishWash(h) {
+    const gear = run.gear;
+    const got = run.loadOz * gear.recovery;
+    const lost = run.loadOz - got;
+    run.bankedOz += got;
+    const y = landSurfaceY(run.sluiceX, h) - 60;
+    addFloat(run.sluiceX, y, got > 0 ? `🪙 +${got.toFixed(2)} oz washed` : 'Washed — no color in that load', got > 0 ? '#9bf5be' : '#d6e4f0', 14);
+    if (lost > 0.004) addFloat(run.sluiceX + 30, y + 18, `−${lost.toFixed(2)} oz lost to tailings`, '#a9b9c6', 11);
+    if (got > 0) AudioSys.goldChime(true);
+    run.tailings = Math.min(1, run.tailings + run.loadVol / 6000);
+    run.loadVol = 0; run.loadOz = 0;
+    run.washing = false;
+    if (state.tutorialLand.step === 2) { state.tutorialLand.step = 3; saveState(); }
+  }
+
+  // ---- hazards: surf, flood, dry spell, bear, raven, claim jumper
+  function updateLandHazards(dt, h, w) {
+    const beach = run.claim.terrain === 'beach';
+    const s = run.season;
+    const m = run.miner;
+    run.hazardTimer -= dt;
+    if (run.hazardTimer <= 0) {
+      run.hazardTimer = 15 + Math.random() * 8;
+      const pool = [];
+      if (beach && !s.ice && !run.surge) pool.push(['surge', s.id === 'fall' || s.id === 'spring' ? 4 : 2]);
+      if (!beach && !s.ice && !run.flood) pool.push(['flood', s.id === 'spring' ? 4 : (s.id === 'fall' ? 3 : 1)]);
+      if (!beach && s.id === 'summer' && !run.dry) pool.push(['dry', 2]);
+      if (!s.ice && !run.critters.some(c => c.type === 'bear')) pool.push(['bear', beach ? 1 : 3]);
+      if (!run.critters.some(c => c.type === 'raven')) pool.push(['raven', 2]);
+      if (run.jumperCount < 2 && !run.critters.some(c => c.type === 'jumper')) pool.push(['jumper', 2]);
+      const total = pool.reduce((a, b) => a + b[1], 0);
+      let r = Math.random() * total;
+      const pick = (pool.find(p => (r -= p[1]) < 0) || [null])[0];
+      const fromLeft = Math.random() < 0.5;
+      const edgeX = fromLeft ? Math.max(10, run.camX - 80) : Math.min(LAND_WORLD - 10, run.camX + w + 80);
+      if (pick === 'surge') { run.surge = { phase: 'warn', t: 4 }; }
+      else if (pick === 'flood') { run.flood = { phase: 'warn', t: 5, amt: 0, hitMiner: false }; }
+      else if (pick === 'dry') { run.dry = { t: 25 }; showToast('☀️ Dry spell — the creek is low and washing is slow'); }
+      else if (pick === 'bear') run.critters.push({ type: 'bear', x: edgeX, dir: fromLeft ? 1 : -1, t: 0, done: false });
+      else if (pick === 'raven') run.critters.push({ type: 'raven', x: run.sluiceX + (fromLeft ? -400 : 400), y: h * 0.25, state: 'in', t: 0, stolen: 0 });
+      else if (pick === 'jumper') {
+        run.jumperCount++;
+        const spots = run.hotspots.slice().sort((a, b) => Math.abs(b - m.x) - Math.abs(a - m.x));
+        run.critters.push({ type: 'jumper', x: edgeX, target: spots[0], state: 'walk', t: 0, took: 0, dir: fromLeft ? 1 : -1 });
+      }
+    }
+
+    // surge / flood contact
+    if (run.surge && run.surge.phase === 'hit' && !run.surge.hitDone && inLandWater(m.x)) {
+      run.surge.hitDone = true;
+      if (run.loadVol > 0) {
+        const lost = run.loadOz * 0.5;
+        run.loadOz -= lost; run.loadVol *= 0.5;
+        addFloat(m.x, landSurfaceY(m.x, h) - 60, `🌊 Surf took half your bucket (−${lost.toFixed(2)} oz)`, '#bfe9ff', 13);
+      }
+      m.x = Math.max(30, m.x - 50);
+      m.stunned = 0.8;
+    }
+    if (run.flood && run.flood.phase !== 'warn' && !run.flood.hitMiner && inLandWater(m.x)) {
+      run.flood.hitMiner = true;
+      if (run.loadVol > 0) {
+        const lost = run.loadOz * 0.3;
+        run.loadOz -= lost; run.loadVol *= 0.7;
+        addFloat(m.x, landSurfaceY(m.x, h) - 60, `🌊 Floodwater washed out part of your load (−${lost.toFixed(2)} oz)`, '#bfe9ff', 12);
+      }
+    }
+
+    let alert = null;
+    if (run.surge && run.surge.phase === 'warn') alert = '🌊 Big set rolling in — get up the beach!';
+    if (run.flood && run.flood.phase === 'warn') alert = '🌧️ The creek is rising — get out of the low ground!';
+    if (run.flood && run.flood.phase === 'rise' && sluiceSwamped(h)) alert = '🌊 Flood! Sluice swamped';
+
+    for (let i = run.critters.length - 1; i >= 0; i--) {
+      const c = run.critters[i];
+      c.t += dt;
+      if (c.type === 'bear') {
+        c.x += c.dir * 52 * dt;
+        const d = Math.abs(c.x - m.x);
+        if (d < 260 && !c.done) alert = `🐻 Grizzly ${c.x < m.x ? 'from the left' : 'from the right'} — keep clear!`;
+        if (d < 40 && !c.done && m.stunned <= 0) {
+          c.done = true;
+          if (run.loadVol > 0) {
+            addFloat(m.x, landSurfaceY(m.x, h) - 60, `🐻 You dropped your load and ran (−${run.loadOz.toFixed(2)} oz)`, '#ffd0a8', 13);
+            run.loadVol = 0; run.loadOz = 0;
+          } else addFloat(m.x, landSurfaceY(m.x, h) - 60, '🐻 Close call!', '#ffd0a8', 13);
+          m.stunned = 1.6;
+          m.x = Math.max(30, Math.min(LAND_WORLD - 30, m.x - c.dir * 60));
+          AudioSys.tone(70, 0.5, 'sawtooth', 0.06);
+        }
+        if (c.x < -150 || c.x > LAND_WORLD + 150) run.critters.splice(i, 1);
+      } else if (c.type === 'raven') {
+        const perchX = run.sluiceX, perchY = landSurfaceY(run.sluiceX, h) - 46;
+        if (c.state === 'in') {
+          c.x += (perchX - c.x) * Math.min(1, dt * 1.2);
+          c.y += (perchY - c.y) * Math.min(1, dt * 1.2);
+          if (Math.abs(c.x - perchX) < 6) c.state = 'perch';
+        } else if (c.state === 'perch') {
+          c.x = perchX; c.y = perchY;
+          alert = alert || '🐦‍⬛ Raven picking at your sluice — shoo it off!';
+          const take = Math.min(run.bankedOz, 0.012 * dt);
+          if (c.stolen < 0.08) { run.bankedOz -= take; c.stolen += take; }
+          if (Math.abs(m.x - perchX) < 70) {
+            c.state = 'out';
+            addFloat(perchX, perchY - 20, c.stolen > 0.005 ? `Shoo! (it got ${c.stolen.toFixed(2)} oz)` : 'Shoo!', '#eef6ff', 12);
+          }
+          if (c.t > 30) c.state = 'out';
+        } else {
+          c.x += 160 * dt; c.y -= 90 * dt;
+          if (c.y < -40) run.critters.splice(i, 1);
+        }
+      } else if (c.type === 'jumper') {
+        if (c.state === 'walk') {
+          c.dir = c.target > c.x ? 1 : -1;
+          c.x += c.dir * 60 * dt;
+          if (Math.abs(c.x - c.target) < 8) { c.state = 'dig'; c.t = 0; }
+        } else if (c.state === 'dig') {
+          alert = alert || '🤠 Claim jumper digging your paystreak — run him off!';
+          digGravel(c.x + 14, 12, 18 * dt);
+          slumpGravel(c.x + 14, 50);
+          if (c.t > 2.6) {
+            c.t = 0;
+            const gn = run.goldNodes.filter(g => !g.collected && Math.abs(g.x - c.x) < 60).sort((a, b) => Math.abs(a.x - c.x) - Math.abs(b.x - c.x))[0];
+            if (gn) { gn.collected = true; c.took += gn.oz; addFloat(c.x, landSurfaceY(c.x, h) - 56, `🤠 Jumper took ${gn.oz.toFixed(2)} oz`, '#ffb3ba', 12); }
+            if (c.took > 0.6) c.state = 'flee';
+          }
+        } else {
+          c.dir = c.x < LAND_WORLD / 2 ? -1 : 1;
+          c.x += c.dir * 130 * dt;
+          if (c.x < -100 || c.x > LAND_WORLD + 100) run.critters.splice(i, 1);
+        }
+        if (c.state !== 'flee' && Math.abs(c.x - m.x) < 50) {
+          c.state = 'flee';
+          addFloat(c.x, landSurfaceY(c.x, h) - 60, 'Get off my claim!', '#ffe17d', 14);
+          AudioSys.tone(220, 0.15, 'square', 0.04);
+        }
+      }
+    }
+
+    const alertEl = document.getElementById('hazardAlert');
+    if (alert) { setText('hazardAlert', alert); alertEl.style.top = (hudBottom + 58) + 'px'; }
+    alertEl.style.display = alert ? 'block' : 'none';
+  }
+
+  function landTutorialTick() {
+    const t = state.tutorialLand;
+    if (t.step >= TUTORIAL_DONE) return;
+    const beach = run.claim.terrain === 'beach';
+    const station = run.gear.id === 'rocker' ? 'rocker box' : (run.gear.id === 'excavator' ? 'wash plant' : 'sluice');
+    if (t.step === 0) {
+      if (run.loadVol > 0) { t.step = 1; saveState(); return; }
+      coach.show('Land tip 1 of 4', beach
+        ? '<b>Find a paystreak.</b> On the beach the gold rides in red <b>ruby sand</b> layers; they also show as yellow marks on the SONAR strip. Walk with ◀ ▶ and <b>hold DIG</b>.'
+        : '<b>Find a paystreak.</b> Darker gravel with gold flecks — and yellow marks on the SONAR strip — show where the pay is. Walk with ◀ ▶ and <b>hold DIG</b>.', Infinity, 'l0');
+    } else if (t.step === 1) {
+      if (run.loadVol >= run.gear.cap * 0.6) { t.step = 2; saveState(); return; }
+      coach.show('Land tip 2 of 4', '<b>Dig down.</b> Fine gold goes in your bucket and has to be washed. Nuggets you hit go straight in your poke. The walls cave in, so work a wide hole. 🪨 Keep digging against a rock to pry it aside, or walk into it to roll it.', Infinity, 'l1');
+    } else if (t.step === 2) {
+      coach.show('Land tip 3 of 4', `<b>Carry it to the ${station}</b> (▲ on the SONAR) and press <b>WASH</b>. Loaded, you walk slower.`, Infinity, 'l2');
+    } else if (t.step === 3) {
+      t.step = TUTORIAL_DONE; saveState();
+      coach.show('Land tip 4 of 4', `<b>Washed!</b> Your ${station} keeps ${Math.round(run.gear.recovery * 100)}% of the fine gold; better gear keeps more. Watch for ${beach ? 'the tide and big surf' : 'floods'}, bears, ravens and claim jumpers. At the end you pan the clean-up.`, 9, 'l3');
+    }
+  }
+
+  function updateLandHUD() {
+    if (!run) return;
+    const beach = run.claim.terrain === 'beach';
+    setText('hudSub', `${run.claim.name} • ${run.season.icon} ${run.season.name} • ${run.gear.icon} ${run.gear.name}${run.season.ice ? ' • frozen ground' : ''}`);
+    setText('hudGold', `🪙 ${run.bankedOz.toFixed(2)} oz`);
+    const pct = Math.max(0, Math.min(100, (run.loadVol / run.gear.cap) * 100));
+    document.getElementById('hudBagFill').style.width = pct + '%';
+    document.getElementById('hudBagWrap').classList.toggle('full', pct >= 99.5);
+    document.getElementById('hudBagWrap').title = `Load: ${Math.round(pct)}% full, ${run.loadOz.toFixed(2)} oz of fine gold to wash`;
+    document.querySelector('#hudBagWrap span').textContent = run.gear.id === 'excavator' ? '🚜' : (run.gear.id === 'highbanker' ? '🛒' : '🪣');
+    let lvl;
+    if (beach) lvl = (14 - run.tideOff) / 28 + (run.surge && run.surge.phase === 'hit' ? 0.4 : 0);
+    else lvl = 0.35 + (run.flood ? (run.flood.amt || 0) / 34 * 0.65 : 0) - (run.dry ? 0.25 : 0);
+    const fill = document.getElementById('hudAirFill');
+    fill.style.width = Math.max(4, Math.min(100, lvl * 100)) + '%';
+    fill.style.background = lvl > 0.8 ? '#ff4757' : '#4fb3ff';
+    setText('hudAirLabel', beach ? '🌊' : '💧');
+    document.getElementById('hudAirWrap').title = beach ? 'Tide height' : 'Creek level';
+    const c = state.contract;
+    const total = run.bankedOz + run.bagOz;
+    const prog = c.type === 'oz' ? Math.min(c.target, c.progress + total).toFixed(2) : Math.min(c.target, c.progress + run.nuggetsFound);
+    setText('hudContract', `📜 ${prog}/${c.target}${c.type === 'oz' ? ' oz' : ' 🥇'}`);
+    const mins = Math.floor(run.timeLeft / 60), secs = Math.floor(run.timeLeft % 60);
+    setText('hudTimer', `⏱ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`);
+    document.getElementById('hudTimer').classList.toggle('low', run.timeLeft <= 15);
+    const act = document.getElementById('btnAction');
+    const m = run.miner;
+    const atSluice = Math.abs(m.x - run.sluiceX) < 40;
+    let label, haul = false;
+    if (run.washing) { label = '🌊 WASHING…'; haul = true; }
+    else if (atSluice && run.loadVol > 0) { label = '🌊 WASH LOAD'; haul = true; }
+    else if (run.loadVol >= run.gear.cap) { label = '🪣 FULL — GO WASH'; haul = true; }
+    else label = run.gear.id === 'excavator' ? '🚜 HOLD TO DIG' : '⛏ HOLD TO DIG';
+    setText('btnAction', label);
+    act.classList.toggle('haul-mode', haul);
+    act.classList.toggle('busy', run.washing);
+  }
+
+  // ---- Clean-up pan: a short timing game that sets the final recovery of a land run.
+  const pan = { active: false };
+  function openPanGame(done) {
+    const modal = document.getElementById('panModal');
+    Object.assign(pan, { active: true, sand: 1, loss: 0, swirls: 0, needle: 0.1, dir: 1, done, last: performance.now(), result: null, msg: '' });
+    document.getElementById('panText').textContent = 'Tap SWIRL when the needle is in the green: wash off the black sand, keep the gold.';
+    document.getElementById('panSwirlBtn').disabled = false;
+    modal.classList.add('open');
+    requestAnimationFrame(panLoop);
+  }
+  function panLoop(now) {
+    if (!pan.active) return;
+    const dt = Math.min(0.05, (now - pan.last) / 1000);
+    pan.last = now;
+    if (pan.result === null) {
+      pan.needle += pan.dir * dt * 1.15;
+      if (pan.needle > 1) { pan.needle = 1; pan.dir = -1; }
+      if (pan.needle < 0) { pan.needle = 0; pan.dir = 1; }
+    }
+    drawPan(now / 1000);
+    requestAnimationFrame(panLoop);
+  }
+  function panSwirl() {
+    if (!pan.active || pan.result !== null) return;
+    const n = pan.needle;
+    let msg;
+    if (n >= 0.42 && n <= 0.58) { pan.sand -= 0.24; pan.loss += 0.004; msg = 'Smooth swirl!'; AudioSys.tone(660, 0.08, 'triangle', 0.04); }
+    else if (n >= 0.28 && n <= 0.72) { pan.sand -= 0.14; pan.loss += 0.02; msg = 'A little rough.'; AudioSys.tone(440, 0.08, 'triangle', 0.04); }
+    else if (n > 0.72) { pan.sand -= 0.3; pan.loss += 0.08; msg = 'Too hard — gold over the lip!'; AudioSys.tone(160, 0.15, 'sawtooth', 0.04); }
+    else { pan.sand -= 0.05; msg = 'Too gentle.'; AudioSys.tone(300, 0.08, 'sine', 0.03); }
+    pan.sand = Math.max(0, pan.sand);
+    pan.swirls++;
+    pan.msg = msg;
+    if (pan.sand <= 0.06 || pan.swirls >= 6) finishPan();
+    else document.getElementById('panText').textContent = `${msg} Swirl ${pan.swirls} of 6.`;
+  }
+  function finishPan(skip = false) {
+    let mult;
+    if (skip) mult = 0.95;
+    else mult = Math.max(0.6, Math.min(1.03, 1 - pan.loss - pan.sand * 0.15 + (pan.sand <= 0.06 ? 0.03 : 0)));
+    pan.result = mult;
+    document.getElementById('panSwirlBtn').disabled = true;
+    document.getElementById('panText').textContent = skip
+      ? 'The assayer pans it for you: 95% recovery.'
+      : `${pan.msg} Clean-up recovery: ${Math.round(mult * 100)}%${pan.sand <= 0.06 ? ' — a clean pan!' : ''}`;
+    if (mult >= 1) AudioSys.goldChime(true);
+    setTimeout(() => {
+      pan.active = false;
+      document.getElementById('panModal').classList.remove('open');
+      pan.done(mult);
+    }, 1300);
+  }
+  function drawPan(t) {
+    const cv = document.getElementById('panCanvas');
+    const c = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.save();
+    c.scale(W / 280, H / 200);
+    const wob = pan.result === null ? Math.sin(t * 3) * 0.04 : 0;
+    c.translate(140, 82);
+    c.rotate(wob);
+    // pan
+    const pg = c.createRadialGradient(-20, -16, 10, 0, 0, 90);
+    pg.addColorStop(0, '#9aa5ad'); pg.addColorStop(1, '#3d464d');
+    c.fillStyle = pg;
+    c.beginPath(); c.ellipse(0, 0, 100, 56, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#222'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#5d676e';
+    c.beginPath(); c.ellipse(0, 4, 74, 40, 0, 0, Math.PI * 2); c.fill();
+    // water
+    c.fillStyle = 'rgba(120, 180, 210, 0.45)';
+    c.beginPath(); c.ellipse(Math.sin(t * 2) * 6, 6, 66, 34, 0, 0, Math.PI * 2); c.fill();
+    // black sand (shrinks)
+    const sr = 10 + 50 * pan.sand;
+    c.fillStyle = '#2a2622';
+    c.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const k = 1 + 0.12 * Math.sin(i * 2.3 + t);
+      c.lineTo(Math.cos(a) * sr * k, 8 + Math.sin(a) * sr * 0.5 * k);
+    }
+    c.closePath(); c.fill();
+    // gold flecks gather at the bottom of the pan
+    c.fillStyle = '#ffd84d';
+    const flecks = 26;
+    for (let i = 0; i < flecks; i++) {
+      if (i / flecks < pan.loss * 3) continue;
+      const a = i * 2.4;
+      const rr = (i % 7) * 2.2 * (0.4 + pan.sand);
+      c.fillRect(Math.cos(a) * rr - 1, 12 + Math.sin(a) * rr * 0.5, 2.4, 2.4);
+    }
+    c.restore();
+    // needle meter
+    c.save();
+    c.scale(W / 280, H / 200);
+    const mx = 30, my = 170, mw = 220, mh = 14;
+    c.fillStyle = '#ff4757'; c.fillRect(mx, my, mw, mh);
+    c.fillStyle = '#f6c032'; c.fillRect(mx + mw * 0.28, my, mw * 0.44, mh);
+    c.fillStyle = '#2ed573'; c.fillRect(mx + mw * 0.42, my, mw * 0.16, mh);
+    c.strokeStyle = '#111'; c.lineWidth = 1.5; c.strokeRect(mx, my, mw, mh);
+    const nx = mx + mw * pan.needle;
+    c.fillStyle = '#fff';
+    c.beginPath(); c.moveTo(nx, my - 2); c.lineTo(nx - 6, my - 12); c.lineTo(nx + 6, my - 12); c.closePath(); c.fill();
+    c.fillRect(nx - 1, my - 2, 2, mh + 4);
+    c.fillStyle = 'rgba(255,255,255,0.75)'; c.font = '10px sans-serif';
+    c.fillText('gentle', mx, my + mh + 12); c.textAlign = 'right'; c.fillText('hard', mx + mw, my + mh + 12);
+    c.restore();
+  }
+
+  // ---- Land drawing ----
+  let sandPattern = null;
+  function getSandPattern() {
+    if (sandPattern) return sandPattern;
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 32;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#b89a6c'; c.fillRect(0, 0, 64, 32);
+    let seed = 11;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const cols = ['#c9ad80', '#a88a5e', '#d6bf94', '#9a7d55', '#7d6a55'];
+    for (let i = 0; i < 260; i++) {
+      const x = rnd() * 64, y = rnd() * 32, r = 0.6 + rnd() * 1.3;
+      c.fillStyle = cols[Math.floor(rnd() * cols.length)];
+      for (const ox of [-64, 0, 64]) for (const oy of [-32, 0, 32]) c.fillRect(x + ox, y + oy, r, r);
+    }
+    sandPattern = ctx.createPattern(cv, 'repeat');
+    return sandPattern;
+  }
+
+  function renderLand() {
+    if (!run || !gameActive) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    const camX = run.camX, s = run.season;
+    const beach = run.claim.terrain === 'beach';
+    const winter = s.ice;
+    const t = run.waveT;
+
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+    sky.addColorStop(0, s.skyTop); sky.addColorStop(1, s.skyBot);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+    drawLandBackdrop(w, h, camX, beach, s, t);
+
+    const step = GCOL;
+    const x0 = Math.floor(camX / step) * step - step, x1 = camX + w + step * 2;
+
+    // bedrock
+    ctx.beginPath();
+    ctx.moveTo(-10, h);
+    for (let wx = x0; wx <= x1; wx += step) ctx.lineTo(wx - camX, landBedrockY(wx, h));
+    ctx.lineTo(w + 10, h); ctx.closePath();
+    const rk = ctx.createLinearGradient(0, h * 0.6, 0, h);
+    if (beach) { rk.addColorStop(0, '#6f7f88'); rk.addColorStop(1, '#353f45'); }
+    else { rk.addColorStop(0, '#5b6660'); rk.addColorStop(1, '#262b28'); }
+    ctx.fillStyle = rk; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = beach ? 'rgba(255,255,255,0.06)' : 'rgba(210, 230, 215, 0.10)';
+    ctx.lineWidth = 2;
+    for (let k = 1; k <= 5; k++) {
+      ctx.beginPath();
+      for (let wx = x0; wx <= x1; wx += step * 4) {
+        const y = landBedrockY(wx, h) + k * 11 + Math.sin(wx * (beach ? 0.01 : 0.03) + k) * (beach ? 2 : 4);
+        if (wx === x0) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y);
+      }
+      ctx.stroke();
+    }
+    if (!beach) { // quartz veins in the schist
+      ctx.strokeStyle = 'rgba(240, 240, 230, 0.35)'; ctx.lineWidth = 1.5;
+      for (let wx = Math.floor(camX / 160) * 160; wx < x1; wx += 160) {
+        const by = landBedrockY(wx, h);
+        ctx.beginPath(); ctx.moveTo(wx - camX, by + 4); ctx.lineTo(wx - camX + 18, by + 22); ctx.lineTo(wx - camX + 30, by + 26); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // gold (gravel drawn next hides what's buried)
+    for (const g of run.goldNodes) {
+      if (g.collected) continue;
+      const sx = g.x - camX;
+      if (sx < -30 || sx > w + 30) continue;
+      drawGoldPiece(sx, landBedrockY(g.x, h) - g.depth - g.r * 0.55, g);
+    }
+
+    // gravel / sand overburden
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x0 - camX, landBedrockY(x0, h));
+    for (let wx = x0; wx <= x1; wx += step) ctx.lineTo(wx - camX, landSurfaceY(wx, h));
+    for (let wx = x1; wx >= x0; wx -= step) ctx.lineTo(wx - camX, landBedrockY(wx, h) + 1);
+    ctx.closePath();
+    const pat = beach ? getSandPattern() : getGravelPattern();
+    try { pat.setTransform(new DOMMatrix([1, 0, 0, 1, -(camX % (beach ? 64 : 96)), 0])); } catch (e) {}
+    ctx.fillStyle = pat; ctx.fill();
+    ctx.clip();
+    for (const hs of run.hotspots) {
+      const sx = hs - camX;
+      if (sx < -220 || sx > w + 220) continue;
+      if (beach) {
+        // ruby sand: thin red garnet layers where the gold rides
+        for (let k = 0; k < 3; k++) {
+          ctx.strokeStyle = `rgba(150, 30, 40, ${0.55 - k * 0.12})`;
+          ctx.lineWidth = 3 - k * 0.6;
+          ctx.beginPath();
+          for (let dx = -170; dx <= 170; dx += 8) {
+            const wx = hs + dx;
+            const y = landBedrockY(wx, h) - run.gravel0[Math.max(0, Math.min(run.gravel0.length - 1, Math.round(wx / GCOL)))] * (0.18 + k * 0.17) + Math.sin(wx * 0.03 + k) * 2;
+            if (dx === -170) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y);
+          }
+          ctx.stroke();
+        }
+      } else {
+        const by = landBedrockY(hs, h);
+        const gr = ctx.createRadialGradient(sx, by, 6, sx, by, 170);
+        gr.addColorStop(0, 'rgba(25, 18, 10, 0.45)'); gr.addColorStop(1, 'rgba(25, 18, 10, 0)');
+        ctx.fillStyle = gr; ctx.fillRect(sx - 180, by - 120, 360, 130);
+      }
+      for (let k = 0; k < 22; k++) {
+        const fx = sx + Math.sin(k * 12.9898 + hs) * 140;
+        const fy = landBedrockY(hs + (fx - sx), h) - 3 - ((k * 9.7) % 50);
+        const tw = 0.35 + 0.35 * Math.sin(t * 3 + k);
+        ctx.fillStyle = `rgba(255, 215, 90, ${tw})`;
+        ctx.fillRect(fx, fy, 1.6, 1.6);
+      }
+    }
+    ctx.restore();
+
+    // surface edge (+ snow or dry sand crust)
+    ctx.strokeStyle = winter ? '#f4fbff' : (beach ? 'rgba(232, 214, 170, 0.9)' : 'rgba(176, 156, 120, 0.7)');
+    ctx.lineWidth = winter ? 4 : 2;
+    ctx.beginPath();
+    for (let wx = x0; wx <= x1; wx += step) {
+      const y = landSurfaceY(wx, h);
+      if (wx === x0) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y);
+    }
+    ctx.stroke();
+    if (!beach && !winter) { // tundra tufts on undisturbed ground
+      ctx.strokeStyle = 'rgba(110, 140, 70, 0.8)'; ctx.lineWidth = 1.3;
+      for (let wx = Math.floor(camX / 22) * 22; wx < x1; wx += 22) {
+        const i = Math.round(wx / GCOL);
+        if (!run.gravel0[i] || run.gravel0[i] - run.gravel[i] > 3 || inLandWater(wx)) continue;
+        const y = landSurfaceY(wx, h);
+        ctx.beginPath(); ctx.moveTo(wx - camX, y); ctx.lineTo(wx - camX - 3, y - 6); ctx.moveTo(wx - camX, y); ctx.lineTo(wx - camX + 3, y - 7); ctx.stroke();
+      }
+    }
+
+    // glints of nearly-exposed gold
+    for (const g of run.goldNodes) {
+      if (g.collected || goldExposed(g)) continue;
+      const cover = gravelAt(g.x) - g.depth;
+      if (cover > 9) continue;
+      const sx = g.x - camX;
+      if (sx < -20 || sx > w + 20) continue;
+      const tw = Math.max(0, Math.sin(t * 6 + g.sparkle));
+      if (tw < 0.4) continue;
+      const y = landSurfaceY(g.x, h) - 1;
+      ctx.strokeStyle = `rgba(255, 230, 130, ${tw * (1 - cover / 10)})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx - 4, y); ctx.lineTo(sx + 4, y); ctx.moveTo(sx, y - 4); ctx.lineTo(sx, y + 4); ctx.stroke();
+    }
+
+    drawLandWater(w, h, camX, beach, winter, t);
+
+    // tailings pile by the wash station
+    if (run.tailings > 0) {
+      const tx = run.sluiceX + (beach ? 52 : -52) - camX;
+      const ty = landSurfaceY(run.sluiceX + (beach ? 52 : -52), h);
+      const r = 8 + run.tailings * 26;
+      ctx.fillStyle = beach ? '#9c8160' : '#6e6252';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 2, r * 1.4, r * 0.55, 0, Math.PI, 0); ctx.fill();
+    }
+
+    // cobbles
+    for (const c of run.cobbles) {
+      const sx = c.x - camX;
+      if (sx < -20 || sx > w + 20) continue;
+      const cy = landSurfaceY(c.x, h) - c.r * 0.72;
+      ctx.save(); ctx.translate(sx, cy); ctx.rotate(c.rot);
+      ctx.beginPath();
+      c.pts.forEach((k, i) => {
+        const a = (i / c.pts.length) * Math.PI * 2;
+        const px = Math.cos(a) * c.r * k, py = Math.sin(a) * c.r * k * 0.85;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fillStyle = c.shade; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.beginPath(); ctx.ellipse(-c.r * 0.3, -c.r * 0.3, c.r * 0.35, c.r * 0.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // wash station
+    const sx = run.sluiceX - camX;
+    if (sx > -120 && sx < w + 120) {
+      ctx.save();
+      ctx.translate(sx, landSurfaceY(run.sluiceX, h));
+      ctx.scale(beach ? 1 : -1, 1);
+      drawWashStation(ctx, run.gear.id, t, run.washing, run.washing ? 1 - run.washT / run.washDur : 0, winter);
+      ctx.restore();
+      // marker
+      ctx.fillStyle = 'rgba(139, 228, 255, 0.85)';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      if (!run.washing && run.loadVol > 0) ctx.fillText('▼ WASH HERE', sx, landSurfaceY(run.sluiceX, h) - 84 + Math.sin(t * 4) * 3);
+      ctx.textAlign = 'left';
+    }
+
+    // critters
+    for (const c of run.critters) {
+      const cx = c.x - camX;
+      if (cx < -120 || cx > w + 120) continue;
+      if (c.type === 'bear') drawBear(ctx, cx, landSurfaceY(c.x, h), c.dir, t);
+      else if (c.type === 'raven') drawRaven(ctx, cx, c.y, c.state === 'out' ? 1 : (c.x < run.sluiceX ? 1 : -1), t, c.state === 'perch');
+      else if (c.type === 'jumper') drawMiner(ctx, cx, landSurfaceY(c.x, h), c.dir, t, {
+        walking: c.state !== 'dig', digging: c.state === 'dig', digPhase: t * 1.6, tool: 'pick',
+        shirt: '#2c4a7a', pants: '#2d2d2d', hat: '#1b1b1b', bandana: true, run: c.state === 'flee'
+      });
+    }
+
+    // miner
+    const m = run.miner;
+    const mx = m.x - camX, my = landSurfaceY(m.x, h);
+    if (run.gear.id === 'excavator') drawMiniExcavator(ctx, mx, my, m.facing, t, m.digging, m.digT, run.loadVol / run.gear.cap);
+    else drawMiner(ctx, mx, my, m.facing, t, {
+      walking: (input.left || input.right || input.pointerSteer !== 0) && m.stunned <= 0 && !run.washing,
+      digging: m.digging, digPhase: m.digT * 1.8,
+      carry: run.loadVol > 0 ? (run.gear.id === 'highbanker' ? 'barrow' : 'bucket') : null,
+      fill: run.loadVol / run.gear.cap,
+      stunned: m.stunned > 0, washing: run.washing,
+      shirt: '#a93226', pants: '#4e3b2a', hat: winter ? '#34495e' : '#6d4c41', winter
+    });
+
+    // particles
+    for (const p of run.particles) {
+      ctx.globalAlpha = Math.max(0, p.life * 1.4);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x - camX, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // floats
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    for (const f of run.floats) {
+      const fx = f.x - camX;
+      if (fx < -120 || fx > w + 120) continue;
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.6));
+      ctx.font = `900 ${f.size}px sans-serif`;
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 3;
+      ctx.strokeText(f.text, fx, f.y);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, fx, f.y);
+    }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
+
+    // weather
+    if (winter) {
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (const fl of run.snow) {
+        fl.y += fl.s * 0.016; fl.x += Math.sin(t + fl.r) * 0.3;
+        if (fl.y > h) { fl.y = -5; fl.x = Math.random() * w; }
+        ctx.beginPath(); ctx.arc(fl.x % w, fl.y, fl.r, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (s.rain > 0 || run.flood) {
+      ctx.strokeStyle = 'rgba(200, 225, 255, 0.45)'; ctx.lineWidth = 1.2;
+      const n = Math.floor(run.rain.length * Math.min(1, s.rain + (run.flood ? 0.6 : 0)));
+      for (let i = 0; i < n; i++) {
+        const d = run.rain[i];
+        d.y += 9; d.x -= 2;
+        if (d.y > h) { d.y = -20; d.x = Math.random() * (w + 100); }
+        ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + d.l); ctx.stroke();
+      }
+    }
+
+    drawLandMiniMap(w, h);
+    drawLandEdgeArrows(w, h, camX);
+  }
+
+  function drawLandBackdrop(w, h, camX, beach, s, t) {
+    // horizon sits a little above the diggings so the scenery meets the ground
+    const hz = Math.max(h * 0.3, landBase(h) - run.T - (beach ? 46 : 60));
+    const winter = s.ice;
+    if (beach) {
+      // Norton Sound on the horizon
+      const sea = ctx.createLinearGradient(0, hz - 10, 0, hz + 40);
+      sea.addColorStop(0, winter ? '#dfeef7' : s.waterTop); sea.addColorStop(1, winter ? '#b9d3e3' : s.waterBot);
+      ctx.fillStyle = sea; ctx.fillRect(0, hz - 6, w, h);
+      // Anvil Mountain + hills behind town
+      const p1 = -camX * 0.12;
+      ctx.fillStyle = winter ? '#cfe0ec' : '#506b5a';
+      ctx.beginPath(); ctx.moveTo(0, hz);
+      for (let x = 0; x <= w + 40; x += 40) ctx.lineTo(x, hz - 40 - Math.sin((x - p1) * 0.006) * 22 - Math.sin((x - p1) * 0.017) * 8);
+      ctx.lineTo(w, hz); ctx.closePath(); ctx.fill();
+      // Nome's Front Street false fronts
+      const p2 = -camX * 0.25;
+      for (let k = 0; k < 18; k++) {
+        const bx = ((k * 70 + p2) % (w + 200) + w + 200) % (w + 200) - 100;
+        if (k % 6 === 5) continue;
+        const bw = 26 + (k * 13) % 20, bh = 18 + (k * 7) % 16;
+        ctx.fillStyle = ['#6b4f3a', '#7a6a5a', '#5c5047', '#8b6b4a'][k % 4];
+        ctx.fillRect(bx, hz - bh, bw, bh);
+        ctx.fillStyle = 'rgba(255, 230, 150, 0.6)';
+        ctx.fillRect(bx + 4, hz - bh + 5, 4, 4); ctx.fillRect(bx + bw - 8, hz - bh + 5, 4, 4);
+        if (k % 9 === 0) { ctx.fillStyle = '#ecf0f1'; ctx.fillRect(bx + bw / 2 - 2, hz - bh - 14, 4, 14); ctx.beginPath(); ctx.moveTo(bx + bw / 2 - 5, hz - bh - 14); ctx.lineTo(bx + bw / 2, hz - bh - 24); ctx.lineTo(bx + bw / 2 + 5, hz - bh - 14); ctx.fill(); }
+      }
+      // far beach berm (the open sea shows below it, behind the shore)
+      ctx.fillStyle = winter ? '#e8f1f6' : '#cdb388';
+      ctx.fillRect(0, hz, w, 34);
+      ctx.fillStyle = winter ? '#d5e6f0' : '#c2a77b';
+      ctx.fillRect(0, hz + 34, w, 3);
+      // 1900 beach camp tents
+      const p3 = -camX * 0.55;
+      for (let k = 0; k < 9; k++) {
+        const tx = ((k * 160 + p3) % (w + 240) + w + 240) % (w + 240) - 120;
+        const ty = hz + 16 + (k % 3) * 6;
+        ctx.fillStyle = winter ? '#f4f8fb' : '#efe6d2';
+        ctx.beginPath(); ctx.moveTo(tx - 14, ty); ctx.lineTo(tx, ty - 16); ctx.lineTo(tx + 14, ty); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(tx - 2, ty - 7, 4, 7);
+      }
+    } else {
+      // Kigluaik Mountains
+      const p0 = -camX * 0.06;
+      ctx.fillStyle = '#7f8c99';
+      ctx.beginPath(); ctx.moveTo(0, hz);
+      for (let x = 0; x <= w + 30; x += 30) ctx.lineTo(x, hz - 70 - Math.abs(Math.sin((x - p0) * 0.008)) * 50);
+      ctx.lineTo(w, hz); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath(); ctx.moveTo(0, hz - 100);
+      for (let x = 0; x <= w + 30; x += 30) ctx.lineTo(x, hz - 70 - Math.abs(Math.sin((x - p0) * 0.008)) * 50 + 14);
+      ctx.lineTo(w, hz - 200); ctx.lineTo(0, hz - 200); ctx.closePath();
+      ctx.save(); ctx.clip();
+      ctx.beginPath(); ctx.moveTo(0, hz);
+      for (let x = 0; x <= w + 30; x += 30) ctx.lineTo(x, hz - 70 - Math.abs(Math.sin((x - p0) * 0.008)) * 50);
+      ctx.lineTo(w, hz); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // tundra hills
+      const tundra = { spring: '#7d7a4f', summer: '#5f7f4a', fall: '#a3612e', winter: '#e9f1f6' }[s.id];
+      const p1 = -camX * 0.22;
+      ctx.fillStyle = tundra;
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w + 40; x += 40) ctx.lineTo(x, hz - 10 - Math.sin((x - p1) * 0.005) * 26 - Math.sin((x - p1) * 0.013) * 10);
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.beginPath(); ctx.moveTo(0, h);
+      for (let x = 0; x <= w + 40; x += 40) ctx.lineTo(x, hz + 18 - Math.sin((x - p1 * 1.6) * 0.007) * 14);
+      ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+      // willows along the creek + camp
+      const p2 = -camX * 0.6;
+      for (let k = 0; k < 14; k++) {
+        const bx = ((k * 110 + p2) % (w + 200) + w + 200) % (w + 200) - 100;
+        const by = hz + 30 + (k % 4) * 5;
+        ctx.fillStyle = s.id === 'fall' ? '#c9852f' : (winter ? '#9fb0bb' : '#4f6b3a');
+        ctx.beginPath(); ctx.ellipse(bx, by, 18, 9, 0, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bx + 12, by + 2, 12, 7, 0, Math.PI, 0); ctx.fill();
+      }
+      const campX = 470 - camX * 0.8;
+      if (campX > -60 && campX < w + 60) {
+        const cy = hz + 44;
+        ctx.fillStyle = '#efe6d2';
+        ctx.beginPath(); ctx.moveTo(campX - 20, cy); ctx.lineTo(campX - 16, cy - 16); ctx.lineTo(campX + 16, cy - 16); ctx.lineTo(campX + 20, cy); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = '#555'; ctx.fillRect(campX + 8, cy - 26, 2.5, 11);
+        smoke(ctx, campX + 9, cy - 26, t, 0.6, '220,220,220');
+      }
+    }
+  }
+
+  function drawLandWater(w, h, camX, beach, winter, t) {
+    const lvl = landWaterLevel(h);
+    const L = Math.max(run.waterL, camX - 20), R = Math.min(run.waterR, camX + w + 20);
+    if (R <= L) return;
+    ctx.beginPath();
+    const waveY = (wx) => lvl + (winter ? 0 : Math.sin(wx * 0.03 + t * 2.4) * (beach ? 2.5 : 1));
+    ctx.moveTo(L - camX, waveY(L));
+    for (let wx = L; wx <= R; wx += 6) ctx.lineTo(wx - camX, waveY(wx));
+    for (let wx = R; wx >= L; wx -= GCOL) ctx.lineTo(wx - camX, Math.max(lvl, landSurfaceY(wx, h)));
+    ctx.closePath();
+    if (winter) { ctx.fillStyle = 'rgba(214, 240, 255, 0.92)'; ctx.fill(); return; }
+    const g = ctx.createLinearGradient(0, lvl, 0, lvl + 60);
+    g.addColorStop(0, beach ? 'rgba(40, 120, 160, 0.82)' : 'rgba(80, 140, 150, 0.75)');
+    g.addColorStop(1, beach ? 'rgba(10, 40, 60, 0.9)' : 'rgba(40, 70, 60, 0.85)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(230, 248, 255, 0.75)'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let wx = L; wx <= R; wx += 6) { const y = waveY(wx); if (wx === L) ctx.moveTo(wx - camX, y); else ctx.lineTo(wx - camX, y); }
+    ctx.stroke();
+    if (beach) {
+      // breaking surf at the shoreline
+      const sx = run.waterL - camX;
+      const surge = run.surge && run.surge.phase === 'hit';
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.6 + k / 3) % 1;
+        ctx.strokeStyle = `rgba(255,255,255,${0.7 * (1 - ph)})`;
+        ctx.lineWidth = surge ? 4 : 2;
+        ctx.beginPath(); ctx.moveTo(sx + 10 + ph * 70, lvl - 1); ctx.quadraticCurveTo(sx + 2 + ph * 70, lvl - 5, sx - 6 + ph * 70, lvl + 1); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.8)';
+      ctx.beginPath(); ctx.ellipse(sx + 2, lvl + 1, 10 + Math.sin(t * 5) * 2, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // flowing ripples
+      ctx.strokeStyle = 'rgba(230, 248, 255, 0.45)'; ctx.lineWidth = 1;
+      for (let k = 0; k < 8; k++) {
+        const rx = L + ((k * 37 + t * 25) % Math.max(10, R - L));
+        ctx.beginPath(); ctx.moveTo(rx - camX, lvl + 4 + (k % 3) * 3); ctx.lineTo(rx - camX + 8, lvl + 4 + (k % 3) * 3); ctx.stroke();
+      }
+    }
+  }
+
+  function drawLandMiniMap(w, h) {
+    const gapW = hudGap.right - hudGap.left;
+    const tucked = h < 560 && gapW >= 180;
+    const mw = tucked ? Math.min(280, gapW) : Math.min(280, w - 32);
+    const mh = tucked ? 34 : 40;
+    const mx = tucked ? hudGap.left + (gapW - mw) / 2 : (w - mw) / 2;
+    const my = tucked ? hudGap.top : hudBottom + 8;
+    const X = (wx) => mx + (wx / LAND_WORLD) * mw;
+    ctx.fillStyle = 'rgba(5, 18, 30, 0.82)';
+    ctx.strokeStyle = 'rgba(139, 228, 255, 0.45)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(139, 228, 255, 0.55)'; ctx.font = 'bold 8px sans-serif';
+    ctx.fillText('SONAR', mx + 7, my + 11);
+    ctx.fillStyle = 'rgba(79, 179, 255, 0.45)';
+    ctx.fillRect(X(run.waterL), my + mh - 9, Math.max(2, X(run.waterR) - X(run.waterL)), 5);
+    ctx.fillStyle = 'rgba(139, 228, 255, 0.12)';
+    ctx.fillRect(X(run.camX), my + 2, (w / LAND_WORLD) * mw, mh - 4);
+    ctx.fillStyle = '#f6c032';
+    for (const hs of run.hotspots) ctx.fillRect(X(hs) - 3, my + mh - 8, 6, 4);
+    ctx.fillStyle = '#8be4ff';
+    const sx = X(run.sluiceX);
+    ctx.beginPath(); ctx.moveTo(sx, my + mh / 2 - 6); ctx.lineTo(sx - 5, my + mh / 2 + 3); ctx.lineTo(sx + 5, my + mh / 2 + 3); ctx.closePath(); ctx.fill();
+    for (const c of run.critters) { ctx.fillStyle = c.type === 'jumper' ? '#ff9f43' : '#ff4757'; ctx.fillRect(X(c.x) - 2, my + mh / 2 - 2, 4, 4); }
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(X(run.miner.x), my + mh / 2, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function drawLandEdgeArrows(w, h, camX) {
+    for (const c of run.critters) {
+      if (c.type === 'raven' && c.state !== 'perch') continue;
+      if (c.type === 'jumper' && c.state === 'flee') continue;
+      const sx = c.x - camX;
+      const off = sx < 0 ? 'left' : (sx > w ? 'right' : null);
+      if (!off) continue;
+      const ex = off === 'left' ? 26 : w - 26;
+      const ey = c.type === 'raven' ? Math.max(hudBottom + 70, c.y) : landSurfaceY(Math.max(0, Math.min(LAND_WORLD, c.x)), h) - 30;
+      ctx.save();
+      ctx.fillStyle = c.type === 'jumper' ? 'rgba(230, 126, 34, 0.92)' : 'rgba(220, 38, 38, 0.92)';
+      ctx.strokeStyle = '#ffd6b3'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ex, ey, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const dir = off === 'left' ? -1 : 1;
+      ctx.beginPath(); ctx.moveTo(ex + dir * 28, ey); ctx.lineTo(ex + dir * 19, ey - 8); ctx.lineTo(ex + dir * 19, ey + 8); ctx.closePath(); ctx.fill();
+      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(c.type === 'bear' ? '🐻' : c.type === 'raven' ? '🐦‍⬛' : '🤠', ex, ey + 1);
+      ctx.restore();
+    }
+  }
+
+  // ---- Miner (feet at x,y; facing +x) ----
+  function drawMiner(c, x, y, facing, t, o) {
+    c.save();
+    c.translate(x, y);
+    c.scale(facing * 1.15, 1.15);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const skin = '#e0ac69';
+    const stride = o.walking ? Math.sin(t * (o.run ? 14 : 9)) : 0;
+    const bob = o.walking ? Math.abs(stride) * 1.2 : 0;
+    c.translate(0, -bob);
+    // wheelbarrow in front
+    if (o.carry === 'barrow') {
+      c.save();
+      c.translate(18, -8);
+      wheelbarrow(c, t * (o.walking ? 6 : 0), o.fill);
+      c.restore();
+    }
+    // legs
+    [[-1, stride], [1, -stride]].forEach(([side, k]) => {
+      c.save();
+      c.translate(side * 1.5, -20);
+      c.rotate(k * 0.5);
+      c.strokeStyle = side < 0 ? shade(o.pants, -0.25) : o.pants; c.lineWidth = 5.5;
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(0, 17); c.stroke();
+      c.fillStyle = '#2b1d12';
+      c.beginPath(); c.roundRect(-3, 16, 8, 4.5, 1.5); c.fill();
+      c.restore();
+    });
+    // back arm
+    const digA = o.digging ? Math.sin(o.digPhase * Math.PI * 2) : 0;
+    // torso (flannel or parka)
+    c.save();
+    c.beginPath(); c.roundRect(-6.5, -39, 13, 21, 3.5);
+    c.fillStyle = o.winter ? '#34495e' : o.shirt; c.fill();
+    c.clip();
+    if (!o.winter) {
+      c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 1.2;
+      for (let k = -6; k <= 6; k += 4) { c.beginPath(); c.moveTo(k, -40); c.lineTo(k, -17); c.stroke(); }
+      for (let k = -37; k <= -19; k += 4) { c.beginPath(); c.moveTo(-7, k); c.lineTo(7, k); c.stroke(); }
+    } else {
+      c.fillStyle = '#ecf0f1'; c.fillRect(-7, -30, 14, 2);
+    }
+    c.restore();
+    if (!o.winter) { c.strokeStyle = '#3e2723'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-3, -39); c.lineTo(-3, -19); c.moveTo(3, -39); c.lineTo(3, -19); c.stroke(); }
+    c.fillStyle = '#3e2723'; c.fillRect(-6.5, -21, 13, 2.5);
+
+    // arms + tool
+    const armC = o.winter ? '#2c3e50' : o.shirt;
+    if (o.digging) {
+      const lift = (digA + 1) / 2; // 0 = blade in the ground, 1 = raised
+      const hx = 8 + 4 * (1 - lift), hy = -30 + 10 * (1 - lift) - 6 * lift;
+      c.strokeStyle = armC; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(-1, -35); c.lineTo(hx - 4, hy + 2); c.moveTo(2, -34); c.lineTo(hx, hy); c.stroke();
+      c.save();
+      c.translate(hx, hy);
+      c.rotate(-0.4 + (1 - lift) * 1.1);
+      if (o.tool === 'pick') {
+        c.strokeStyle = '#8d6e63'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-8, 0); c.lineTo(16, 0); c.stroke();
+        c.strokeStyle = '#7f8c8d'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(16, -8); c.quadraticCurveTo(19, 0, 16, 8); c.stroke();
+      } else {
+        c.strokeStyle = '#8d6e63'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-8, 0); c.lineTo(18, 0); c.stroke();
+        c.fillStyle = '#95a5a6';
+        c.beginPath(); c.moveTo(17, -4); c.lineTo(26, -3); c.quadraticCurveTo(28, 0, 26, 3); c.lineTo(17, 4); c.closePath(); c.fill();
+        c.strokeStyle = '#555'; c.lineWidth = 0.8; c.stroke();
+        if (lift > 0.5) { c.fillStyle = '#8a7656'; c.beginPath(); c.ellipse(22, -1, 3.5, 2, 0, 0, Math.PI * 2); c.fill(); }
+      }
+      c.restore();
+    } else if (o.carry === 'bucket') {
+      c.strokeStyle = armC; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(1, -35); c.lineTo(7, -24); c.stroke();
+      c.save(); c.translate(8, -22);
+      c.strokeStyle = '#555'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 3, 5, Math.PI, 0); c.stroke();
+      c.fillStyle = '#a4b0be';
+      c.beginPath(); c.moveTo(-5, 3); c.lineTo(5, 3); c.lineTo(4, 14); c.lineTo(-4, 14); c.closePath(); c.fill();
+      c.strokeStyle = '#636e72'; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#7d6a55'; c.beginPath(); c.ellipse(0, 3.5, 5, 1.6, 0, 0, Math.PI * 2); c.fill();
+      c.restore();
+    } else if (o.carry === 'barrow') {
+      c.strokeStyle = armC; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(0, -34); c.lineTo(10, -22); c.moveTo(3, -33); c.lineTo(12, -21); c.stroke();
+    } else if (o.washing) {
+      const rock = Math.sin(t * 6) * 3;
+      c.strokeStyle = armC; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(1, -35); c.lineTo(10 + rock, -28); c.stroke();
+    } else {
+      const sw = o.walking ? stride * 0.6 : 0;
+      c.strokeStyle = armC; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(0, -35); c.lineTo(Math.sin(sw) * 8, -22); c.stroke();
+      // shovel over the shoulder
+      if (o.tool !== 'pick') {
+        c.strokeStyle = '#8d6e63'; c.lineWidth = 2; c.beginPath(); c.moveTo(-10, -48); c.lineTo(6, -30); c.stroke();
+        c.fillStyle = '#95a5a6'; c.beginPath(); c.ellipse(-11, -50, 3, 5, -0.8, 0, Math.PI * 2); c.fill();
+      } else {
+        c.strokeStyle = '#8d6e63'; c.lineWidth = 2; c.beginPath(); c.moveTo(-8, -46); c.lineTo(6, -30); c.stroke();
+        c.strokeStyle = '#7f8c8d'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-14, -42); c.quadraticCurveTo(-8, -48, -2, -50); c.stroke();
+      }
+    }
+    // head
+    c.fillStyle = skin;
+    c.beginPath(); c.arc(1, -45, 5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = o.bandana ? '#c0392b' : '#5d4037';
+    c.beginPath(); c.moveTo(-3, -44); c.quadraticCurveTo(1, o.bandana ? -38 : -37, 6.5, -43); c.lineTo(6, -41); c.quadraticCurveTo(1, -36, -3, -42); c.closePath(); c.fill();
+    c.fillStyle = '#111'; c.fillRect(3, -47, 1.4, 1.4);
+    // hat
+    c.fillStyle = o.hat;
+    if (o.winter) {
+      c.beginPath(); c.arc(1, -47, 5.6, Math.PI, 0); c.fill();
+      c.fillStyle = '#ecf0f1'; c.fillRect(-4.6, -48, 11.2, 2);
+      c.beginPath(); c.arc(1, -53, 1.8, 0, Math.PI * 2); c.fill();
+    } else {
+      c.beginPath(); c.roundRect(-4, -55, 10, 7, 2); c.fill();
+      c.beginPath(); c.ellipse(1, -48.5, 9, 1.8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-4, -50.5, 10, 1.5);
+    }
+    if (o.stunned) {
+      c.fillStyle = '#ffe17d'; c.font = '9px sans-serif'; c.textAlign = 'center';
+      c.fillText('✦', -6 + Math.sin(t * 8) * 4, -60); c.fillText('✦', 8 + Math.cos(t * 8) * 4, -58);
+    }
+    c.restore();
+  }
+
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (v) => Math.max(0, Math.min(255, Math.round(v * (1 + amt))));
+    return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+  }
+
+  function wheelbarrow(c, spin, fill) {
+    c.fillStyle = '#c0392b';
+    c.beginPath(); c.moveTo(-4, -10); c.lineTo(20, -10); c.lineTo(16, 0); c.lineTo(2, 0); c.closePath(); c.fill();
+    c.strokeStyle = '#111'; c.lineWidth = 1; c.stroke();
+    if (fill > 0.05) { c.fillStyle = '#7d6a55'; c.beginPath(); c.ellipse(8, -10, 11, 2 + fill * 4, 0, Math.PI, 0); c.fill(); }
+    c.strokeStyle = '#555'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(-10, -12); c.lineTo(4, -2); c.moveTo(4, -2); c.lineTo(17, 6); c.stroke();
+    c.beginPath(); c.moveTo(2, 0); c.lineTo(0, 8); c.stroke();
+    c.fillStyle = '#222'; c.beginPath(); c.arc(17, 4, 4.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#999'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(17 + Math.cos(spin) * 3.5, 4 + Math.sin(spin) * 3.5); c.lineTo(17 - Math.cos(spin) * 3.5, 4 - Math.sin(spin) * 3.5); c.stroke();
+  }
+
+  // ---- Mini-excavator (tracks on the ground at x,y; facing +x) ----
+  function drawMiniExcavator(c, x, y, facing, t, digging, digT, fill) {
+    c.save();
+    c.translate(x, y);
+    c.scale(facing * 1.1, 1.1);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const ph = digging ? (Math.sin(digT * 3) + 1) / 2 : 0.25;
+    // tracks
+    rRect(c, -24, -10, 46, 10, 5); fillGloss(c, '#1e272e', -10, 0);
+    for (let gx = -20; gx <= 18; gx += 6) dot(c, gx, -5, 2.2, '#636e72', null);
+    // house
+    rRect(c, -26, -27, 12, 13, 2); fillGloss(c, '#2d3436', -27, -14);
+    rRect(c, -18, -28, 34, 16, 3); fillGloss(c, '#f1c40f', -28, -12);
+    for (let i = 0; i < 4; i++) line(c, [-14 + i * 3, -24, -14 + i * 3, -17], 'rgba(0,0,0,0.3)', 1);
+    rRect(c, -15, -36, 3, 9, 1); fillGloss(c, '#2d3436', -36, -27);
+    smoke(c, -13.5, -36, t, digging ? 0.8 : 0.5);
+    // cab
+    rRect(c, -2, -46, 17, 19, 2); fillGloss(c, '#f1c40f', -46, -27);
+    glass(c, 1, -43, 12, 12, 1);
+    dot(c, 6, -37, 2.6, '#2c3e50', null);
+    // boom / stick / bucket
+    const bx = 14, by = -26;
+    const ex = 30 + ph * 6, ey = -44 + ph * 10;
+    const kx = 44 + (1 - ph) * 4, ky = -6 + (1 - ph) * -10;
+    line(c, [bx, by, ex, ey], '#222', 7); line(c, [bx, by, ex, ey], '#f39c12', 5);
+    line(c, [ex, ey, kx, ky], '#222', 5.5); line(c, [ex, ey, kx, ky], '#f39c12', 3.5);
+    line(c, [bx + 2, by - 4, ex - 4, ey + 4], '#bdc3c7', 1.6);
+    c.save(); c.translate(kx, ky); c.rotate(-0.6 + ph * 1.2);
+    poly(c, [-2, -3, 10, -3, 11, 6, 2, 9, -3, 4]); fillGloss(c, '#2d3436', -3, 9);
+    if (fill > 0.05) { c.fillStyle = '#7d6a55'; c.beginPath(); c.ellipse(4, -3, 6, 2 + fill * 2, 0, Math.PI, 0); c.fill(); }
+    c.restore();
+    c.restore();
+  }
+
+  // ---- Wash stations (ground at 0,0; outflow toward +x) ----
+  function drawWashStation(c, id, t, washing, prog, winter) {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const wood = '#8d5a3b', woodD = '#6d4c41';
+    if (id === 'rocker') {
+      const a = washing ? Math.sin(t * 7) * 0.13 : 0;
+      c.save(); c.rotate(a);
+      c.strokeStyle = woodD; c.lineWidth = 3;
+      c.beginPath(); c.arc(-12, -14, 14, 0.3 * Math.PI, 0.7 * Math.PI); c.stroke();
+      c.beginPath(); c.arc(12, -14, 14, 0.3 * Math.PI, 0.7 * Math.PI); c.stroke();
+      poly(c, [-24, -26, 22, -22, 22, -10, -24, -14]); fillGloss(c, wood, -26, -10);
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(-24, -20); c.lineTo(22, -16); c.stroke();
+      rRect(c, -22, -38, 20, 12, 1); fillGloss(c, woodD, -38, -26);
+      c.strokeStyle = '#7f8c8d'; c.lineWidth = 1;
+      for (let k = -20; k < -3; k += 3) { c.beginPath(); c.moveTo(k, -38); c.lineTo(k, -27); c.stroke(); }
+      line(c, [-24, -22, -32, -46], woodD, 3);
+      c.restore();
+      // water dipper bucket
+      c.fillStyle = '#a4b0be'; c.beginPath(); c.moveTo(-40, -12); c.lineTo(-30, -12); c.lineTo(-31, 0); c.lineTo(-39, 0); c.closePath(); c.fill();
+      if (washing) outflow(c, 22, -14, t, 14);
+    } else if (id === 'longtom') {
+      [[-36, -26], [-4, -20], [28, -14]].forEach(([lx, ly]) => { line(c, [lx - 4, 0, lx, ly], woodD, 2.5); line(c, [lx + 4, 0, lx, ly], woodD, 2.5); });
+      poly(c, [-46, -34, 40, -20, 40, -12, -46, -26]); fillGloss(c, wood, -34, -12);
+      riffles(c, -46, -34, 40, -20, 7, 12);
+      rRect(c, -54, -44, 12, 14, 1); fillGloss(c, woodD, -44, -30);
+      if (washing) {
+        c.strokeStyle = 'rgba(190, 230, 250, 0.8)'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(-46, -31); c.lineTo(40, -17); c.stroke();
+        outflow(c, 40, -16, t, 16);
+      }
+    } else if (id === 'highbanker') {
+      [[-30, -32], [-24, -32], [18, -20], [24, -20]].forEach(([lx, ly]) => line(c, [lx, 0, lx, ly], '#7f8c8d', 2));
+      poly(c, [-36, -36, 30, -22, 30, -15, -36, -29]); fillGloss(c, '#c8d1d6', -36, -15, '#555', 1.2);
+      riffles(c, -36, -36, 30, -22, 6, 10);
+      poly(c, [-44, -54, -20, -54, -24, -36, -40, -36]); fillGloss(c, '#bdc3c7', -54, -36, '#555', 1.2);
+      c.strokeStyle = '#555'; c.lineWidth = 1;
+      for (let k = -42; k < -22; k += 4) { c.beginPath(); c.moveTo(k, -54); c.lineTo(k + 1, -48); c.stroke(); }
+      // gas pump + hose to water
+      rRect(c, -64, -14, 16, 13, 2); fillGloss(c, '#c0392b', -14, -1);
+      dot(c, -56, -8, 3, '#2d3436', null);
+      if (washing) smoke(c, -60, -14, t, 0.6);
+      c.strokeStyle = '#2980b9'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-48, -8); c.quadraticCurveTo(-40, -40, -34, -50); c.stroke();
+      c.beginPath(); c.moveTo(-60, -1); c.quadraticCurveTo(0, 4, 70, 6); c.lineTo(110, 10); c.stroke();
+      if (washing) outflow(c, 30, -18, t, 16);
+    } else {
+      // wash plant
+      [[-30, -44], [-6, -44], [20, -26], [34, -26]].forEach(([lx, ly]) => line(c, [lx, 0, lx, ly], '#555', 3));
+      poly(c, [-40, -70, -6, -70, -12, -48, -34, -48]); fillGloss(c, '#7f8c8d', -70, -48);
+      const shake = washing ? Math.sin(t * 30) * 1 : 0;
+      rRect(c, -36 + shake, -48, 34, 10, 2); fillGloss(c, '#f39c12', -48, -38);
+      c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 1;
+      for (let k = -32; k < -4; k += 4) { c.beginPath(); c.moveTo(k + shake, -47); c.lineTo(k + shake, -39); c.stroke(); }
+      poly(c, [-6, -42, 40, -28, 40, -21, -6, -35]); fillGloss(c, '#bdc3c7', -42, -21, '#555', 1.2);
+      riffles(c, -6, -42, 40, -28, 6, 8);
+      rRect(c, -66, -22, 22, 20, 2); fillGloss(c, '#2c3e50', -22, -2);
+      rRect(c, -60, -34, 4, 12, 1); fillGloss(c, '#111', -34, -22);
+      smoke(c, -58, -34, t, washing ? 1 : 0.5);
+      c.strokeStyle = '#2980b9'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-44, -12); c.quadraticCurveTo(-30, -60, -24, -64); c.stroke();
+      c.beginPath(); c.moveTo(-60, -1); c.quadraticCurveTo(0, 4, 70, 6); c.lineTo(110, 10); c.stroke();
+      if (washing) {
+        c.fillStyle = 'rgba(200, 240, 255, 0.8)';
+        for (let i = 0; i < 6; i++) { const k = (t * 2 + i / 6) % 1; c.fillRect(-34 + i * 5, -52 - Math.sin(k * Math.PI) * 6, 1.6, 1.6); }
+        outflow(c, 40, -24, t, 20);
+      }
+    }
+    if (washing) {
+      // progress ring
+      c.save(); c.scale(-1 * 0 + 1, 1);
+      c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 4;
+      c.beginPath(); c.arc(0, -80, 9, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = '#9bf5be';
+      c.beginPath(); c.arc(0, -80, 9, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); c.stroke();
+      c.restore();
+    }
+    if (winter) { c.fillStyle = 'rgba(244, 251, 255, 0.9)'; c.fillRect(-30, -40, 30, 2); }
+  }
+
+  // ---- Grizzly bear (feet at x,y; facing +x) ----
+  function drawBear(c, x, y, dir, t) {
+    c.save();
+    c.translate(x, y);
+    c.scale(dir * 1.2, 1.2);
+    const st = Math.sin(t * 6);
+    const fur = '#6d4c2f', furD = '#4e3420', furL = '#8b6542';
+    [[-18, st], [16, -st]].forEach(([lx, k]) => { line(c, [lx, -16, lx + k * 5, 0], furD, 7); });
+    const bg = c.createLinearGradient(0, -38, 0, -8);
+    bg.addColorStop(0, furL); bg.addColorStop(1, furD);
+    c.fillStyle = bg;
+    c.beginPath();
+    c.moveTo(-30, -16);
+    c.quadraticCurveTo(-32, -34, -14, -34);
+    c.quadraticCurveTo(0, -42, 10, -34);  // shoulder hump
+    c.quadraticCurveTo(22, -32, 24, -24);
+    c.quadraticCurveTo(24, -12, 14, -12);
+    c.lineTo(-22, -12);
+    c.quadraticCurveTo(-30, -12, -30, -16);
+    c.fill();
+    [[-12, -st], [10, st]].forEach(([lx, k]) => { line(c, [lx, -16, lx + k * 5, 0], fur, 7); });
+    c.fillStyle = '#e8e0d0';
+    for (const lx of [-12, 10]) for (let k = 0; k < 3; k++) c.fillRect(lx + 2 + k * 1.6 + (lx > 0 ? st : -st) * 5, -1, 1, 2);
+    // head
+    c.fillStyle = fur;
+    c.beginPath(); c.ellipse(28, -26, 9, 7.5, 0.25, 0, Math.PI * 2); c.fill();
+    c.fillStyle = furL;
+    c.beginPath(); c.ellipse(35, -22, 5, 4, 0.2, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(39, -23, 1.8, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(30, -29, 1.3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = fur; c.beginPath(); c.arc(23, -33, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = furD; c.beginPath(); c.arc(23, -33, 1.4, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  // ---- Raven ----
+  function drawRaven(c, x, y, dir, t, perched) {
+    c.save();
+    c.translate(x, y);
+    c.scale(dir, 1);
+    c.fillStyle = '#111';
+    c.beginPath(); c.ellipse(0, 0, 9, 5, perched ? -0.3 : 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(8, perched ? -5 : -2, 4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2d3436';
+    c.beginPath(); c.moveTo(11, perched ? -6 : -3); c.lineTo(17, perched ? -4 : -1); c.lineTo(11, perched ? -3 : 0); c.closePath(); c.fill();
+    c.fillStyle = '#111';
+    c.beginPath(); c.moveTo(-8, 0); c.lineTo(-16, -2); c.lineTo(-15, 3); c.closePath(); c.fill();
+    c.fillStyle = '#fff'; c.fillRect(9, (perched ? -6 : -3), 1, 1);
+    if (perched) {
+      line(c, [-1, 4, -2, 9], '#333', 1.2); line(c, [2, 4, 3, 9], '#333', 1.2);
+      const peck = Math.sin(t * 9) > 0.6 ? 2 : 0;
+      c.translate(0, peck);
+    } else {
+      const f = Math.sin(t * 12) * 10;
+      c.fillStyle = '#1a1a1a';
+      c.beginPath(); c.moveTo(-3, -2); c.quadraticCurveTo(-2, -12 - f, 6, -14 - f); c.lineTo(4, -2); c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  const landPreviewCache = new Map();
+  function landGearPreviewImg(id) {
+    if (!landPreviewCache.has(id)) {
+      const cv = document.createElement('canvas');
+      cv.width = 360; cv.height = 172;
+      const c = cv.getContext('2d');
+      c.scale(2, 2);
+      c.save(); c.translate(id === 'excavator' ? 118 : 112, 62); c.scale(0.9, 0.9);
+      drawWashStation(c, id, 0.4, true, 0.6, false);
+      c.restore();
+      if (id === 'excavator') drawMiniExcavator(c, 40, 62, 1, 0.4, true, 0.3, 0.6);
+      else drawMiner(c, 44, 62, 1, 0.4, { carry: id === 'highbanker' ? 'barrow' : 'bucket', fill: 0.7, shirt: '#a93226', pants: '#4e3b2a', hat: '#6d4c41' });
+      landPreviewCache.set(id, cv.toDataURL('image/png'));
+    }
+    return `<img src="${landPreviewCache.get(id)}" alt="Gear preview" width="180" height="86">`;
+  }
+
   function gameLoop(now) {
     if (!gameActive) { rafId = null; return; }
     rafId = requestAnimationFrame(gameLoop);
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     try {
-      update(dt);
-      measureHud();
-      render();
+      if (run && run.land) {
+        updateLand(dt);
+        measureHud();
+        renderLand();
+      } else {
+        update(dt);
+        measureHud();
+        render();
+      }
     } catch (e) { console.error(e); }
   }
 
@@ -4001,6 +5586,11 @@
     document.getElementById('pauseModal').classList.remove('open');
     document.getElementById('hazardAlert').style.display = 'none';
     coach.hide();
+    if (run.land && (run.bankedOz + run.bagOz * (reason === 'timeout' ? 0.5 : 1)) > 0.0005) {
+      const r = run;
+      openPanGame((mult) => { r.panMult = mult; settleRun(r, reason); });
+      return;
+    }
     settleRun(run, reason);
   }
 
@@ -4010,7 +5600,8 @@
     state.pendingRun = {
       claim: run.claim.id, season: run.season.id,
       bankedOz: +run.bankedOz.toFixed(3), bagOz: +run.bagOz.toFixed(3),
-      nuggetsFound: run.nuggetsFound, monsterFound: run.monsterFound
+      nuggetsFound: run.nuggetsFound, monsterFound: run.monsterFound,
+      land: !!run.land, gear: run.land ? run.gear.id : null
     };
     saveState();
   }
@@ -4024,7 +5615,9 @@
       claim: CLAIMS.find(c => c.id === p.claim) || CLAIMS[0],
       season: SEASONS.find(x => x.id === p.season) || SEASONS[state.seasonIdx],
       bankedOz: p.bankedOz, bagOz: p.bagOz,
-      nuggetsFound: p.nuggetsFound || 0, monsterFound: !!p.monsterFound
+      nuggetsFound: p.nuggetsFound || 0, monsterFound: !!p.monsterFound,
+      land: !!p.land, panMult: p.land ? 0.95 : undefined,
+      gear: p.land ? (LAND_GEAR.find(g => g.id === p.gear) || LAND_GEAR[0]) : undefined
     };
     settleRun(rec, 'recovered');
   }
@@ -4035,7 +5628,8 @@
     const bagOzAtEnd = r.bagOz;
     // Only running out the clock with the rig down costs anything (half the bag).
     const bagShare = reason === 'timeout' ? 0.5 : 1;
-    const totalOz = r.bankedOz + r.bagOz * bagShare;
+    const panMult = r.land ? (r.panMult || 1) : 1;
+    const totalOz = (r.bankedOz + r.bagOz * bagShare) * panMult;
     const sluiceMult = 1 + state.upgrades.sluice * 0.15;
     const spotPrice = BASE_SPOT_PRICE * r.season.mult;
     const goldValue = Math.round(totalOz * spotPrice * sluiceMult);
@@ -4095,10 +5689,12 @@
     document.getElementById('assayRows').innerHTML = `
       ${rankedUp ? `<div class="rankup-banner">🎖️ Promoted to Lvl ${rank.level} ${rank.title}!</div>` : ''}
       ${reason === 'recovered' ? `<div class="assay-row note">⚓ Your crew finished last run's haul and sold it while you were away.</div>` : ''}
-      <div class="assay-row"><span>Gold Banked:</span><strong>${r.bankedOz.toFixed(2)} oz</strong></div>
+      <div class="assay-row"><span>${r.land ? 'Gold Washed & Picked:' : 'Gold Banked:'}</span><strong>${r.bankedOz.toFixed(2)} oz</strong></div>
       ${bagOzAtEnd > 0 ? (bagShare < 1
-        ? `<div class="assay-row"><span>Bag still down at time-out (half):</span><strong>${(bagOzAtEnd * bagShare).toFixed(2)} oz</strong></div>`
-        : `<div class="assay-row"><span>Bag hauled by crew:</span><strong>${bagOzAtEnd.toFixed(2)} oz</strong></div>`) : ''}
+        ? `<div class="assay-row"><span>${r.land ? 'Unwashed load at time-out (half):' : 'Bag still down at time-out (half):'}</span><strong>${(bagOzAtEnd * bagShare).toFixed(2)} oz</strong></div>`
+        : `<div class="assay-row"><span>${r.land ? 'Load washed by crew:' : 'Bag hauled by crew:'}</span><strong>${bagOzAtEnd.toFixed(2)} oz</strong></div>`) : ''}
+      ${r.land ? `<div class="assay-row"><span>${r.gear ? r.gear.icon + ' ' + r.gear.name : 'Gear'}:</span><strong>keeps ${Math.round((r.gear ? r.gear.recovery : 0.7) * 100)}%</strong></div>
+      <div class="assay-row"><span>🍳 Clean-up pan:</span><strong>${Math.round(panMult * 100)}%</strong></div>` : ''}
       <div class="assay-row"><span>Nuggets Found:</span><strong>${r.nuggetsFound}</strong></div>
       <div class="assay-row"><span>${r.season.name} Spot (${r.season.mult.toFixed(2)}×):</span><strong>$${Math.round(spotPrice).toLocaleString()}/oz</strong></div>
       <div class="assay-row"><span>Sluice Recovery Bonus:</span><strong>${Math.round(sluiceMult * 100)}%</strong></div>
@@ -4111,9 +5707,10 @@
       <div class="assay-row note">${seasonMsg}</div>
     `;
     // Winter without a permit: "Launch Again" would be blocked, so send the player home instead.
-    const blocked = SEASONS[state.seasonIdx].ice && !state.ownedPermits.includes('winter_ice');
+    const selClaim = CLAIMS.find(c => c.id === state.selectedClaim);
+    const blocked = !(selClaim && selClaim.terrain) && SEASONS[state.seasonIdx].ice && !state.ownedPermits.includes('winter_ice');
     const again = document.getElementById('launchAgainBtn');
-    again.textContent = blocked ? '🗺️ To Nome' : '⚓ Launch Again';
+    again.textContent = blocked ? '🗺️ To Nome' : (selClaim && selClaim.terrain ? '⛏ Dig Again' : '⚓ Launch Again');
     again.dataset.blocked = blocked ? '1' : '';
     document.getElementById('assayModal').classList.add('open');
   }
@@ -4167,6 +5764,8 @@
     toggleAction();
   });
   btnAction.addEventListener('contextmenu', e => e.preventDefault());
+  btnAction.addEventListener('pointerup', () => { if (run && run.land) landActionUp(); });
+  btnAction.addEventListener('pointercancel', () => { if (run && run.land) landActionUp(); });
 
   gameCanvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -4190,6 +5789,7 @@
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') { input.right = true; input.left = false; }
     else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown' || e.code === 'ArrowUp') {
       e.preventDefault();
+      if (run && run.land) { if (!e.repeat) landActionDown(); return; }
       toggleAction();
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (document.getElementById('confirmEndModal').classList.contains('open')) { closeConfirmEnd(); return; }
@@ -4199,6 +5799,7 @@
     }
   });
   window.addEventListener('keyup', (e) => {
+    if ((e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown' || e.code === 'ArrowUp') && run && run.land) landActionUp();
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
   });
@@ -4227,6 +5828,13 @@
     clearInputs();
     const bag = run.bagOz;
     const down = run.rigState !== 'surface';
+    if (run.land) {
+      document.getElementById('confirmEndText').innerHTML =
+        `You've washed <b>${run.bankedOz.toFixed(2)} oz</b> with ${Math.ceil(run.timeLeft)}s left.` +
+        (run.loadVol > 0 ? `<br>Your crew washes the load you're carrying (keeps ${Math.round(run.gear.recovery * 100)}%). Then you pan the clean-up.` : '<br>Then you pan the clean-up.');
+      document.getElementById('confirmEndModal').classList.add('open');
+      return;
+    }
     document.getElementById('confirmEndText').innerHTML =
       `You've banked <b>${run.bankedOz.toFixed(2)} oz</b> with ${Math.ceil(run.timeLeft)}s left.` +
       (down ? `<br>Your ${run.method === 'clamshell' ? 'bucket' : 'diver'} hauls up first, so the ${bag.toFixed(2)} oz in the bag comes with you.` : '');
@@ -4240,7 +5848,7 @@
     document.getElementById('pauseModal').classList.remove('open');
     paused = false;
     lastTime = performance.now();
-    if (run.rigState === 'surface') { endRun('early'); return; }
+    if (run.land || run.rigState === 'surface') { endRun('early'); return; }
     run.autoHaul = true;
     run.rigState = 'hauling';
     clearInputs();
@@ -4256,6 +5864,7 @@
 
   document.getElementById('replayTutorialBtn').addEventListener('click', () => {
     state.tutorial = { step: 0, hazardTip: false };
+    state.tutorialLand = { step: 0 };
     saveState();
     showToast('💡 Tips will show on your next run');
   });
@@ -4266,6 +5875,11 @@
   });
   document.getElementById('finishRunBtn').addEventListener('click', openConfirmEnd);
   document.getElementById('keepDredgingBtn').addEventListener('click', closeConfirmEnd);
+  document.getElementById('panSwirlBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); panSwirl(); });
+  document.getElementById('panSkipBtn').addEventListener('click', () => { if (pan.active && pan.result === null) finishPan(true); });
+  window.addEventListener('keydown', (e) => {
+    if (pan.active && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); panSwirl(); }
+  });
   document.getElementById('confirmEndBtn').addEventListener('click', requestEndRun);
   document.getElementById('muteBtn').addEventListener('click', toggleMute);
   document.getElementById('pauseBtn').addEventListener('click', () => setPaused(true));
